@@ -1,0 +1,49 @@
+package com.example.triagem.ticket;
+
+import com.example.triagem.ticket.TicketDtos.CreateTicketRequest;
+import com.example.triagem.ticket.TicketDtos.ReviewRequest;
+import com.example.triagem.ticket.TicketDtos.TicketResponse;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/tickets")
+public class TicketController {
+
+    private final TicketService service;
+
+    public TicketController(TicketService service) {
+        this.service = service;
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public TicketResponse create(@Valid @RequestBody CreateTicketRequest req) {
+        return TicketResponse.from(service.create(req));
+    }
+
+    @GetMapping
+    public List<TicketResponse> list(@RequestParam(required = false) TicketStatus status) {
+        return service.list(status).stream().map(TicketResponse::from).toList();
+    }
+
+    @GetMapping("/{id}")
+    public TicketResponse get(@PathVariable String id) {
+        return TicketResponse.from(service.get(id));
+    }
+
+    @PostMapping("/{id}/review")
+    public TicketResponse review(@PathVariable String id, @Valid @RequestBody ReviewRequest req) {
+        return TicketResponse.from(service.review(id, req));
+    }
+}

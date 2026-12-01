@@ -1,0 +1,78 @@
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+from pydantic.alias_generators import to_camel
+
+Category = Literal["REDE_VPN", "ACESSO_SENHA", "EMAIL", "HARDWARE", "SOFTWARE", "OUTROS"]
+Priority = Literal["BAIXA", "MEDIA", "ALTA", "CRITICA"]
+Sentiment = Literal["POSITIVO", "NEUTRO", "NEGATIVO"]
+
+
+class CamelModel(BaseModel):
+    """Contrato JSON em camelCase (compatível com o backend Java)."""
+
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+
+# ---------- Eventos / API ----------
+class TicketCreated(CamelModel):
+    ticket_id: str
+    subject: str
+    body: str
+    channel: str | None = None
+    customer_id: str | None = None
+    created_at: str | None = None
+
+
+class Source(CamelModel):
+    doc_id: str
+    title: str
+    snippet: str
+    score: float
+
+
+class TicketTriaged(CamelModel):
+    ticket_id: str
+    status: Literal["AWAITING_REVIEW", "ESCALATED"]
+    category: str | None = None
+    priority: str | None = None
+    sentiment: str | None = None
+    suggested_reply: str | None = None
+    confidence: float = 0.0
+    sources: list[Source] = []
+
+
+class ReviewRequest(CamelModel):
+    action: Literal["approve", "edit", "reject"]
+    text: str | None = None
+    reviewer_id: str | None = None
+
+
+class ReviewResponse(CamelModel):
+    ticket_id: str
+    status: Literal["RESOLVED", "ESCALATED"]
+    final_reply: str | None = None
+
+
+class KbDocument(CamelModel):
+    doc_id: str
+    title: str
+    category: Category
+    content: str
+
+
+# ---------- Saídas estruturadas do LLM ----------
+class Classification(BaseModel):
+    category: Category
+    priority: Priority
+    sentiment: Sentiment
+
+
+class Grade(BaseModel):
+    relevant_indices: list[int] = Field(description="Índices dos trechos que ajudam a responder")
+
+
+class Verification(BaseModel):
+    grounded: bool = Field(description="Toda afirmação da resposta está sustentada pelos trechos?")
+    confidence: float = Field(ge=0, le=1)
+    issues: list[str] = []

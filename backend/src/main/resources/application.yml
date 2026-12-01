@@ -1,0 +1,20 @@
+server:
+  port: 8080
+
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/triagem
+    username: triagem
+    password: triagem
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update   # em produção: Flyway/Liquibase
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+
+ai:
+  base-url: ${AI_SERVICE_URL:http://localhost:8000}

@@ -1,0 +1,25 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; background: #f5f6f8; color: #1f2430; }
+header { background: #1f2430; color: #fff; padding: 12px 24px; }
+header a { color: #fff; text-decoration: none; font-weight: 600; }
+main { max-width: 1000px; margin: 24px auto; padding: 0 16px; }
+.card { background: #fff; border-radius: 8px; padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+h2, h3 { margin-top: 0; }
+input, textarea { width: 100%; padding: 8px; margin-bottom: 8px; border: 1px solid #c9cdd6; border-radius: 6px; font: inherit; }
+textarea { min-height: 160px; }
+button { padding: 8px 14px; border: 0; border-radius: 6px; cursor: pointer; font: inherit; background: #2f6fed; color: #fff; }
+button.secondary { background: #6b7385; }
+button.danger { background: #c0392b; }
+button:disabled { opacity: .5; cursor: default; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e6e8ee; }
+.badge { padding: 2px 8px; border-radius: 10px; font-size: 12px; background: #e6e8ee; }
+.badge.AWAITING_REVIEW { background: #fff1c2; }
+.badge.RESOLVED { background: #cdeed6; }
+.badge.ESCALATED { background: #f9d0cb; }
+.badge.TRIAGING { background: #d6e4ff; }
+.ok { color: #1e8e3e; font-weight: 600; }
+.warn { color: #c0392b; font-weight: 600; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.muted { color: #6b7385; font-size: 13px; }
+pre { white-space: pre-wrap; margin: 0; font: inherit; }

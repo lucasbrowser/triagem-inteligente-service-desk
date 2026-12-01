@@ -1,0 +1,6 @@
+{"subject": "VPN não conecta", "body": "Desde hoje a VPN dá erro de autenticação ao entrar na rede.", "expected_category": "REDE_VPN"}
+{"subject": "Esqueci minha senha", "body": "Minha conta está bloqueada e não consigo fazer login.", "expected_category": "ACESSO_SENHA"}
+{"subject": "Outlook parado", "body": "O outlook não atualiza a caixa de entrada desde ontem.", "expected_category": "EMAIL"}
+{"subject": "Impressora não imprime", "body": "A impressora do 2º andar não responde.", "expected_category": "HARDWARE"}
+{"subject": "Instalar software de edição", "body": "Preciso instalar um aplicativo de edição de PDF.", "expected_category": "SOFTWARE"}
+{"subject": "Dúvida sobre férias", "body": "Quantos dias de férias posso tirar este ano?", "expected_category": "OUTROS"}

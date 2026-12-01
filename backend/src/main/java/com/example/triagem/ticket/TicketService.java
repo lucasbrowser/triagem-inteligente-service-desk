@@ -1,0 +1,99 @@
+package com.example.triagem.ticket;
+
+import com.example.triagem.ai.AiClient;
+import com.example.triagem.messaging.Events.TicketCreatedEvent;
+import com.example.triagem.messaging.Events.TicketTriagedEvent;
+import com.example.triagem.messaging.TicketPublisher;
+import com.example.triagem.ticket.TicketDtos.CreateTicketRequest;
+import com.example.triagem.ticket.TicketDtos.ReviewRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestClientResponseException;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+@Service
+public class TicketService {
+
+    private final TicketRepository repository;
+    private final TicketPublisher publisher;
+    private final AiClient ai;
+
+    public TicketService(TicketRepository repository, TicketPublisher publisher, AiClient ai) {
+        this.repository = repository;
+        this.publisher = publisher;
+        this.ai = ai;
+    }
+
+    /**
+     * Não é @Transactional de propósito: o save() confirma antes da publicação, então a resposta da IA
+     * nunca chega antes de o chamado existir. Em produção, use o padrão Outbox para atomicidade.
+     */
+    public Ticket create(CreateTicketRequest req) {
+        Instant now = Instant.now();
+        Ticket t = new Ticket();
+        t.setId("T-" + UUID.randomUUID().toString().substring(0, 8));
+        t.setSubject(req.subject());
+        t.setBody(req.body());
+        t.setCustomerId(req.customerId());
+        t.setChannel(req.channel() != null ? req.channel() : "portal");
+        t.setStatus(TicketStatus.TRIAGING);
+        t.setCreatedAt(now);
+        t.setUpdatedAt(now);
+        repository.save(t);
+
+        publisher.publishCreated(new TicketCreatedEvent(
+                t.getId(), t.getSubject(), t.getBody(), t.getChannel(), t.getCustomerId(), now));
+        return t;
+    }
+
+    public List<Ticket> list(TicketStatus status) {
+        return status == null
+                ? repository.findAllByOrderByCreatedAtDesc()
+                : repository.findByStatusOrderByCreatedAtDesc(status);
+    }
+
+    public Ticket get(String id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "chamado não encontrado"));
+    }
+
+    @Transactional
+    public void applyTriage(TicketTriagedEvent e) {
+        Ticket t = repository.findById(e.ticketId()).orElse(null);
+        if (t == null) {
+            return; // mensagem de um chamado desconhecido: ignora
+        }
+        t.setStatus(TicketStatus.valueOf(e.status()));
+        t.setCategory(e.category());
+        t.setPriority(e.priority());
+        t.setSentiment(e.sentiment());
+        t.setSuggestedReply(e.suggestedReply());
+        t.setConfidence(e.confidence());
+        t.setSources(e.sources());
+        t.setUpdatedAt(Instant.now());
+    }
+
+    public Ticket review(String id, ReviewRequest req) {
+        Ticket t = get(id);
+        if (t.getStatus() != TicketStatus.AWAITING_REVIEW) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "chamado não está aguardando revisão");
+        }
+        AiClient.ReviewResult result;
+        try {
+            result = ai.review(id, req);
+        } catch (RestClientResponseException ex) {
+            HttpStatus status = ex.getStatusCode().value() == 409 ? HttpStatus.CONFLICT : HttpStatus.BAD_GATEWAY;
+            throw new ResponseStatusException(status, "falha ao retomar a triagem: " + ex.getStatusText());
+        }
+        t.setStatus(TicketStatus.valueOf(result.status()));
+        t.setFinalReply(result.finalReply());
+        t.setReviewerId(req.reviewerId());
+        t.setUpdatedAt(Instant.now());
+        return repository.save(t);
+    }
+}

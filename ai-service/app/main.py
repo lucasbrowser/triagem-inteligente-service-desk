@@ -1,0 +1,53 @@
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, HTTPException
+from langgraph.types import Command
+
+from app.graph.builder import get_graph
+from app.rag.ingest import ingest_document
+from app.schemas import KbDocument, ReviewRequest, ReviewResponse
+from app.worker import start_worker
+
+logging.basicConfig(level=logging.INFO)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    get_graph()  # cria tabelas de checkpoint e valida a conexão
+    start_worker()  # em produção, o worker pode virar um processo separado
+    yield
+
+
+app = FastAPI(title="Triagem AI Service", lifespan=lifespan)
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
+
+@app.post("/v1/kb/ingest")
+def kb_ingest(doc: KbDocument):
+    chunks = ingest_document(doc.doc_id, doc.title, doc.category, doc.content)
+    return {"docId": doc.doc_id, "chunks": chunks}
+
+
+@app.post("/v1/tickets/{ticket_id}/review", response_model=ReviewResponse, response_model_by_alias=True)
+def review(ticket_id: str, req: ReviewRequest):
+    """Retoma o grafo pausado em human_review com a decisão do atendente."""
+    graph = get_graph()
+    cfg = {"configurable": {"thread_id": ticket_id}}
+    snap = graph.get_state(cfg)
+    if not snap.values:
+        raise HTTPException(404, "chamado não encontrado")
+    if "human_review" not in snap.next:
+        raise HTTPException(409, "chamado não está aguardando revisão")
+    if req.action == "edit" and not (req.text or "").strip():
+        raise HTTPException(422, "texto obrigatório para a ação 'edit'")
+
+    graph.invoke(
+        Command(resume={"action": req.action, "text": req.text, "reviewer_id": req.reviewer_id}), cfg
+    )
+    v = graph.get_state(cfg).values
+    return ReviewResponse(ticket_id=ticket_id, status=v["status"], final_reply=v.get("final_reply"))
