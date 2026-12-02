@@ -56,7 +56,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
     - entrada idêntica sempre produz saída idêntica.
   - Feito quando: `app/rag/fusion.py::rrf_fuse(rankings, k, weights, limit)` é pura, tipada e sem I/O, e os testes estão verdes.
 
-- [ ] **T05 [P] — feat(rag): reordenação com tempo limite e degradação**
+- [x] **T05 [P] — feat(rag): reordenação com tempo limite e degradação**
   - Atende: RF-05, RF-06, RNF-04.
   - Teste primeiro: `tests/test_rerank.py`, com rerankers falsos:
     - CA-07: desligado, a ordem não muda;
