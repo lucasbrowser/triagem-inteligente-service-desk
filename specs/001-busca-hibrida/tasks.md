@@ -16,7 +16,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
 
 ## Bloco A — Fundação
 
-- [ ] **T01 — chore(ai-service): fixa langchain-postgres e prepara testes de integração**
+- [x] **T01 — chore(ai-service): fixa langchain-postgres e prepara testes de integração**
   - Atende: base para RF-10 e RNF-08 (plano §2.1, §7).
   - Teste primeiro: `tests/integration/test_smoke_db.py::test_conecta_e_cria_colecao_isolada` (`@pytest.mark.db`). Usa a fixture `isolated_collection` (`KB_COLLECTION=test_<uuid>`, teardown apaga a coleção).
   - Feito quando:
