@@ -192,3 +192,22 @@ def test_trace_tem_contagens_e_tempos(env, monkeypatch):
     assert trace.filter_keys == ["category"]
     assert set(trace.timings_ms) >= {"embed", "vector", "lexical", "fuse", "rerank", "total"}
     assert all(v >= 0 for v in trace.timings_ms.values())
+
+
+# ---------------------------------------------------------------- log (RNF-07, CA-20)
+@pytest.mark.parametrize("mode", ["vector", "hybrid"])
+def test_log_sem_texto(env, monkeypatch, caplog, mode):
+    monkeypatch.setattr(settings, "search_mode", mode)
+    # tokens com letras: números puros poderiam coincidir com tempos (t_total=0.809)
+    query = "VPN do Jõao com falha E809X no notebook-xyz"
+    with caplog.at_level(logging.INFO, logger="triagem.rag"):
+        retriever.search(query, category="REDE_VPN", filters={"customer_id": "cliente-secreto"})
+    lines = [r.getMessage() for r in caplog.records if r.getMessage().startswith("retrieval ")]
+    assert len(lines) == 1
+    line = lines[0]
+    assert f"mode={mode}" in line
+    assert "filters=[category,customer_id]" in line
+    for field_ in ("vector=", "lexical=", "fused=", "rerank=", "returned=", "t_total="):
+        assert field_ in line
+    for word in query.split() + ["REDE_VPN", "cliente-secreto"]:
+        assert word not in line, word

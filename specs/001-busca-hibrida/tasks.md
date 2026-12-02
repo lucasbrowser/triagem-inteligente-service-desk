@@ -132,7 +132,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
     - `test_flow.py` continua verde;
     - as duas suítes estão verdes.
 
-- [ ] **T11 — feat(rag): log estruturado por etapa sem texto do chamado**
+- [x] **T11 — feat(rag): log estruturado por etapa sem texto do chamado**
   - Atende: RNF-07 (CA-20).
   - Teste primeiro: `tests/test_retriever.py::test_log_sem_texto`. Com `caplog`, a linha `retrieval mode=...` contém contagens, `rerank=` e os tempos `t_*`, e **não** contém nenhuma palavra da consulta nem os valores dos filtros.
   - Feito quando: há uma linha `INFO` por recuperação no logger `triagem.rag` e os testes estão verdes.

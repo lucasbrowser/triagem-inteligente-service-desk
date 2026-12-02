@@ -91,7 +91,26 @@ def search_with_trace(
 
     trace.returned = len(results)
     trace.timings_ms["total"] = _ms(start)
+    _log(trace)
     return results, trace
+
+
+def _log(trace: Trace) -> None:
+    """Uma linha por recuperação: nomes dos filtros, contagens e tempos — nunca texto ou valores."""
+    timings = " ".join(f"t_{name}={value}ms" for name, value in trace.timings_ms.items())
+    log.info(
+        "retrieval mode=%s filters=[%s] vector=%d lexical=%d lexical_status=%s fused=%d rerank=%s "
+        "returned=%d %s",
+        trace.mode,
+        ",".join(trace.filter_keys),
+        trace.vector,
+        trace.lexical,
+        trace.lexical_status,
+        trace.fused,
+        trace.rerank,
+        trace.returned,
+        timings,
+    )
 
 
 # ------------------------------------------------------------------ modos
