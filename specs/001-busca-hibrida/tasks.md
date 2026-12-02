@@ -100,7 +100,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
     - `similarity` é igual a `1 - cosine_distance` calculada pelo PGVector para o mesmo trecho.
   - Feito quando: `app/rag/lexical.py::lexical_search(...)` usa apenas parâmetros ligados (nenhuma f-string com dados do usuário) e as duas suítes estão verdes.
 
-- [ ] **T09 — fix(rag): reingestão poda trechos órfãos**
+- [x] **T09 — fix(rag): reingestão poda trechos órfãos**
   - Atende: RF-10 (CA-13).
   - Teste primeiro: `tests/integration/test_ingest_db.py` (`db`):
     - um documento com 3 trechos reingerido com 1 trecho fica com 1 linha;
