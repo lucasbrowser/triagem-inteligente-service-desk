@@ -174,7 +174,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
     - existem pelo menos 3 pares de documentos parecidos, por exemplo "VPN não autentica" × "VPN lenta" e "Outlook não sincroniza" × "caixa do Outlook cheia";
     - o teste está verde.
 
-- [ ] **T15 — test(evals): conjunto de avaliação de recuperação**
+- [x] **T15 — test(evals): conjunto de avaliação de recuperação**
   - Atende: RF-11 (CA-24). Depende da T14.
   - Teste primeiro: `tests/test_retrieval_dataset.py`:
     - entre 40 e 60 linhas JSON válidas;
