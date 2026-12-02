@@ -40,7 +40,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
 
 ## Bloco B — Peças puras (sem banco)
 
-- [ ] **T03 [P] — test(contract): congela o JSON de TicketTriaged e Source**
+- [x] **T03 [P] — test(contract): congela o JSON de TicketTriaged e Source**
   - Atende: RF-13, RNF-05 (CA-18).
   - Teste primeiro: `tests/test_contracts.py`. Serializa `TicketTriaged` com uma `Source` via `model_dump_json(by_alias=True)` e compara o conjunto **exato** de chaves e tipos com o esperado pelo `Events.java` (`ticketId, status, category, priority, sentiment, suggestedReply, confidence, sources[docId,title,snippet,score]`).
   - Feito quando: o teste está verde sem alterar `schemas.py`. É um teste de caracterização: não há implementação, e ele precisa passar de primeira e falhar se alguém mexer no contrato. Validar isso alterando um campo temporariamente.
