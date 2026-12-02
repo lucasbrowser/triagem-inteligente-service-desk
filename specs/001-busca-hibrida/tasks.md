@@ -200,7 +200,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
 
 ## Bloco E — Fase 5 (verificação, depois de todas as tarefas acima)
 
-- [ ] **T17 — docs: README e .env.example**
+- [x] **T17 — docs: README e .env.example**
   - Atende: RF-09, RF-10, RF-12, RF-14.
   - Feito quando o README cobre:
     - as novas variáveis;
