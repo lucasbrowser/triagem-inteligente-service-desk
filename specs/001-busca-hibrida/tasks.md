@@ -213,7 +213,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
     - o SQL para DBA (`unaccent`).
   - A seção "Limitações conhecidas" deve estar atualizada.
 
-- [ ] **T18 — docs(spec): resultados e rastreabilidade**
+- [x] **T18 — docs(spec): resultados e rastreabilidade**
   - Atende: CA-15, CA-16, CA-17, CA-19, CA-23. Depende de T16 e T17.
   - Feito quando:
     - a avaliação foi rodada duas vezes no modo simulado, com qualidade idêntica (CA-16);
