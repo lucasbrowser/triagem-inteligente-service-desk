@@ -68,7 +68,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
     - nada é importado de `fastembed` no carregamento do módulo;
     - os testes estão verdes.
 
-- [ ] **T06 [P] — feat(evals): métricas de recuperação**
+- [x] **T06 [P] — feat(evals): métricas de recuperação**
   - Atende: RF-12.
   - Teste primeiro: `tests/test_metrics.py`:
     - `hit_at_k` com relevante na posição 1, na posição k, depois de k e ausente;
