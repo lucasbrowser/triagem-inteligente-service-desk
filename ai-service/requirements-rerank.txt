@@ -1,0 +1,2 @@
+# Opcional: reordenação refinada local (RERANK_ENABLED=true). ONNX Runtime em CPU, sem torch.
+fastembed>=0.9,<0.10
