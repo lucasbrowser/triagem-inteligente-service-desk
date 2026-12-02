@@ -102,3 +102,79 @@ def test_fastembed_ausente_degrada_sem_quebrar_import(monkeypatch):
     reranker = FastEmbedReranker("qualquer/modelo")  # construir não importa fastembed
     out, status = apply_rerank(QUERY, ITEMS, reranker, enabled=True, top_m=5, timeout_ms=1000)
     assert _ids(out) == _ids(ITEMS) and status == "error"
+
+
+def test_aquecimento_carrega_modelo_e_ignora_falha(caplog):
+    from app.rag.rerank import warmup
+
+    rr = ByScores({})
+    warmup(rr)
+    assert rr.calls == [["aquecimento"]]
+
+    with caplog.at_level(logging.WARNING, logger="triagem.rag"):
+        warmup(Boom())  # não propaga
+    assert "aquecimento" in caplog.text
+
+
+def test_candidatos_sao_truncados_antes_da_reordenacao():
+    rr = ByScores({})
+    items = [{"id": "x", "content": "a" * 1000}]
+    apply_rerank(QUERY, items, rr, enabled=True, top_m=5, timeout_ms=1000, max_chars=512)
+    assert rr.calls == [["a" * 512]]
+    assert items[0]["content"] == "a" * 1000  # o item devolvido não é alterado
+
+
+def _fake_fastembed(monkeypatch, supported):
+    import sys
+    import types
+
+    registered = []
+
+    class FakeCrossEncoder:
+        def __init__(self, model_name):
+            self.model_name = model_name
+
+        @staticmethod
+        def list_supported_models():
+            return [{"model": m} for m in supported + [r["model"] for r in registered]]
+
+        @staticmethod
+        def add_custom_model(**kwargs):
+            registered.append(kwargs)
+
+        def rerank(self, query, texts):
+            return [float(len(t)) for t in texts]
+
+    class FakeModelSource:
+        def __init__(self, hf):
+            self.hf = hf
+
+    mods = {
+        "fastembed": types.ModuleType("fastembed"),
+        "fastembed.rerank": types.ModuleType("fastembed.rerank"),
+        "fastembed.rerank.cross_encoder": types.ModuleType("fastembed.rerank.cross_encoder"),
+        "fastembed.common": types.ModuleType("fastembed.common"),
+        "fastembed.common.model_description": types.ModuleType("fastembed.common.model_description"),
+    }
+    mods["fastembed.rerank.cross_encoder"].TextCrossEncoder = FakeCrossEncoder
+    mods["fastembed.common.model_description"].ModelSource = FakeModelSource
+    for name, mod in mods.items():
+        monkeypatch.setitem(sys.modules, name, mod)
+    return registered
+
+
+def test_modelo_customizado_e_registrado_uma_vez(monkeypatch):
+    registered = _fake_fastembed(monkeypatch, supported=["BAAI/bge-reranker-base"])
+    model = "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
+    assert FastEmbedReranker(model).score("q", ["ab", "abc"]) == [2.0, 3.0]
+    FastEmbedReranker(model).score("q", ["a"])
+    assert len(registered) == 1
+    assert registered[0]["model"] == model
+    assert registered[0]["model_file"] == "onnx/model.onnx"
+    assert registered[0]["sources"].hf == model
+
+
+def test_modelo_nativo_nao_e_registrado(monkeypatch):
+    registered = _fake_fastembed(monkeypatch, supported=["BAAI/bge-reranker-base"])
+    FastEmbedReranker("BAAI/bge-reranker-base").score("q", ["a"])
+    assert registered == []

@@ -185,6 +185,7 @@ def _hybrid(
         reranker,
         enabled=enabled,
         top_m=settings.rerank_candidates,
+        max_chars=settings.rerank_max_chars,
         timeout_ms=settings.rerank_timeout_ms,
     )
     trace.timings_ms["rerank"] = _ms(t)

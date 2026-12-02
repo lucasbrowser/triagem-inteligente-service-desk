@@ -36,3 +36,33 @@ def test_startup_aplica_schema_lexical(monkeypatch):
 
     asyncio.run(run())
     assert calls == [True]
+
+
+def test_startup_aquece_reordenacao_so_quando_ativa(monkeypatch):
+    from app.config import settings
+
+    warmed = []
+    monkeypatch.setattr(main, "get_graph", lambda: None)
+    monkeypatch.setattr(main, "start_worker", lambda: None)
+    monkeypatch.setattr(main, "ensure_lexical_schema", lambda: None)
+    monkeypatch.setattr(main, "get_reranker", lambda name: name)
+    monkeypatch.setattr(main, "warmup", lambda rr: warmed.append(rr))
+
+    async def run():
+        async with main.lifespan(main.app):
+            pass
+
+    monkeypatch.setattr(settings, "fake_llm", True)
+    monkeypatch.setattr(settings, "rerank_enabled", True)
+    asyncio.run(run())
+    assert warmed == []  # FAKE_LLM: inativa
+
+    monkeypatch.setattr(settings, "fake_llm", False)
+    asyncio.run(run())
+    for _ in range(50):  # a thread de aquecimento é assíncrona
+        if warmed:
+            break
+        import time
+
+        time.sleep(0.01)
+    assert warmed == [settings.rerank_model]

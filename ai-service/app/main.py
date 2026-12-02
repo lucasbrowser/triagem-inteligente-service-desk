@@ -1,11 +1,14 @@
 import logging
+import threading
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
 from langgraph.types import Command
 
+from app.config import settings
 from app.graph.builder import get_graph
 from app.rag.ingest import ingest_document
+from app.rag.rerank import get_reranker, warmup
 from app.rag.schema import ensure_lexical_schema
 from app.schemas import KbDocument, ReviewRequest, ReviewResponse
 from app.worker import start_worker
@@ -22,6 +25,10 @@ async def lifespan(_app: FastAPI):
     except Exception:
         # Sem o schema, a busca lexical degrada para só vetorial (o serviço continua de pé).
         log.exception("falha ao aplicar o schema lexical; busca por termos indisponível")
+    if settings.rerank_active:  # carrega o modelo em segundo plano, sem atrasar o startup
+        threading.Thread(
+            target=warmup, args=(get_reranker(settings.rerank_model),), name="rerank-warmup", daemon=True
+        ).start()
     start_worker()  # em produção, o worker pode virar um processo separado
     yield
 

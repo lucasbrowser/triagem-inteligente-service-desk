@@ -149,7 +149,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
     - `ingest.py` e `main.py` chamam `ensure_lexical_schema()`;
     - as suítes estão verdes.
 
-- [ ] **T13 — build(ai-service): reranker local opcional (fastembed) e medição**
+- [x] **T13 — build(ai-service): reranker local opcional (fastembed) e medição**
   - Atende: RF-05, RNF-01, RNF-02 (D2, D3; risco R2 do plano).
   - Teste primeiro: `tests/integration/test_rerank_model.py`, com um marcador próprio `rerank` (exige `fastembed` e o modelo baixado). Em português, o trecho relevante deve receber score maior que o irrelevante.
   - Feito quando:

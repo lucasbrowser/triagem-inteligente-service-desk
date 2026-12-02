@@ -29,8 +29,9 @@ class Settings(BaseSettings):
 
     # ---- Reordenação local (desligada por padrão; nunca ativa com FAKE_LLM) ----
     rerank_enabled: bool = False
-    rerank_model: str = "BAAI/bge-reranker-v2-m3-int8"
-    rerank_candidates: int = 20
+    rerank_model: str = "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"  # multilíngue, leve em CPU
+    rerank_candidates: int = 10
+    rerank_max_chars: int = 512  # truncamento de cada candidato (latência)
     rerank_timeout_ms: int = 1500
 
     @property
