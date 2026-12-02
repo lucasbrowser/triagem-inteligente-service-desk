@@ -156,8 +156,8 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
     - existem `requirements-rerank.txt` e `ARG INSTALL_RERANK=false` no Dockerfile;
     - a imagem builda com e sem o argumento;
     - o tamanho das duas imagens e a memória RSS com o modelo carregado estão anotados (rascunho para o `results.md`);
-    - foi feita uma **medição preliminar do p95** com 20 candidatos.
-    - **Se o p95 passar de 1,5 s:** aplicar os ajustes do plano (`RERANK_CANDIDATES=10`, truncar o texto). Se ainda assim não couber, **parar e propor a revisão**.
+    - foi feita uma **medição preliminar do p95**. *(Feita: o `bge-v2-m3-int8` ficou inviável, com 42,8 s e 11,9 s. Modelo trocado pela correção R2 aprovada.)*
+    - o modelo padrão é o `mmarco-mMiniLMv2-L12` registrado como customizado, com `RERANK_CANDIDATES=10` e `RERANK_MAX_CHARS=512`; o teste em português passa com ele.
 
 ## Bloco D — Dados e avaliação
 
@@ -220,7 +220,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
     - o `results.md` tem baseline × lexical × híbrida × híbrida+rerank, com latência e as medições da T13;
     - existe a tabela de rastreabilidade RF/RNF/CA → teste ou evidência;
     - o E2E com `docker compose up --build`, a reindexação e a triagem de um chamado foi registrado (CA-19);
-    - o **CA-17 foi verificado**. Se falhar, ver o risco R1 do plano: **parar e propor**.
+    - o **CA-17 (v3) foi verificado**: no modo simulado, híbrida ≥ baseline e hit@5 ≥ 0,80; MRR ≥ 0,60 apenas se o modo real for executado. O p95 da reordenação está medido (se passar de 1,5 s, `RERANK_CANDIDATES=5`).
 
 ---
 

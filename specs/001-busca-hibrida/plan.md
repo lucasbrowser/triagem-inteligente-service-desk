@@ -127,8 +127,8 @@ O RRF só usa posições, dispensa calibração e é o padrão de mercado para b
 | Item | Escolha |
 |---|---|
 | Biblioteca | `fastembed` (`TextCrossEncoder`, ONNX Runtime em CPU), cerca de 230 MB instalada, **sem torch** |
-| Modelo padrão | `BAAI/bge-reranker-v2-m3-int8`: multilíngue (português), Apache-2.0, 0,57 GB |
-| Candidatos | top `RERANK_CANDIDATES=20` da fusão, cortados depois em `top_k` |
+| Modelo padrão | `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`: multilíngue (treinado no mMARCO, inclui português), Apache-2.0, ~0,47 GB, registrado no `fastembed` como modelo customizado (ONNX do próprio repositório no Hugging Face). *(Revisado na T13: o `bge-reranker-v2-m3-int8` mediu p95 de 42,8 s com 20 candidatos e 11,9 s com 10.)* |
+| Candidatos | top `RERANK_CANDIDATES=10` da fusão, cada um truncado em `RERANK_MAX_CHARS=512` caracteres, cortados depois em `top_k` |
 | Tempo limite | `RERANK_TIMEOUT_MS=1500`, via `ThreadPoolExecutor.result(timeout)`. A thread que estourar é abandonada e o resultado é ignorado. |
 | Degradação | qualquer exceção (biblioteca ausente, falha no download do modelo, timeout) mantém a ordem da fusão e gera `log.warning` sem o texto (RF-06, CA-09) |
 | Ativação | `rerank_active = RERANK_ENABLED and not FAKE_LLM` (RNF-04, CA-19) |
@@ -209,8 +209,9 @@ A operação é idempotente: rodar de novo não duplica nada (CA-14).
 | `HYBRID_VECTOR_WEIGHT` / `HYBRID_LEXICAL_WEIGHT` | `1.0` / `1.0` | pesos da fusão |
 | `FTS_CONFIG` | `pt_unaccent` | configuração de texto usada na coluna e na consulta |
 | `RERANK_ENABLED` | `false` | liga a reordenação (ignorado se `FAKE_LLM=true`) |
-| `RERANK_MODEL` | `BAAI/bge-reranker-v2-m3-int8` | modelo do `fastembed` |
-| `RERANK_CANDIDATES` | `20` | quantos itens da fusão vão para o reranker |
+| `RERANK_MODEL` | `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` | modelo do `fastembed` (nativo ou registrado como customizado) |
+| `RERANK_CANDIDATES` | `10` | quantos itens da fusão vão para o reranker |
+| `RERANK_MAX_CHARS` | `512` | truncamento de cada candidato antes da reordenação |
 | `RERANK_TIMEOUT_MS` | `1500` | tempo limite antes de degradar |
 | `KB_COLLECTION` | *(vazio)* | sobrescreve o nome da coleção. Usado pela avaliação e pelos testes de integração para isolar dados. |
 
@@ -301,8 +302,8 @@ MSYS_NO_PATHCONV=1 docker run --rm --network triagem-inteligente-service-desk_de
 
 | # | Risco | Mitigação |
 |---|---|---|
-| R1 | No modo simulado o ramo vetorial é ruído. O RRF dá peso igual a ele e pode puxar o MRR híbrido para baixo das metas do CA-17 (0,60), mesmo com o lexical bom. | O modo `lexical` no relatório mostra o teto. **Não** vou ajustar pesos só para o modo simulado. Se o CA-17 não for atingido com os padrões, **paro e proponho a correção da spec ou do plano** antes de seguir. Opções: meta só para o modo real, ou pesos por modo documentados. |
-| R2 | O reranker `bge-v2-m3-int8` em CPU pode passar de 1,5 s no p95 com 20 candidatos de até 800 caracteres. | A T13 mede cedo. Os ajustes ficam no nível do plano: `RERANK_CANDIDATES` para 10 e truncar o texto do candidato. Se mesmo assim estourar, paro e proponho revisar a meta ou o modelo. |
+| R1 | **Ocorreu.** No modo simulado o ramo vetorial é ruído e o MRR híbrido ficou em 0,424, contra 0,787 do lexical e 0,141 do baseline. | Spec v3: a meta de MRR ≥ 0,60 vale só para o modo real. No modo simulado, o aceite é híbrida ≥ baseline e hit@5 ≥ 0,80. Pesos não ajustados. |
+| R2 | **Ocorreu.** O `bge-v2-m3-int8` mediu p95 de 42,8 s (20 × 800) e 11,9 s (10 × 800) em CPU com 4 vCPUs. O `mmarco-mMiniLMv2-L12` mediu 1,8 s (10 × 800). | Modelo trocado, 10 candidatos truncados em 512 caracteres. Se o p95 ainda passar de 1,5 s na avaliação final, reduzir `RERANK_CANDIDATES` para 5 (ajuste de configuração). |
 | R3 | Uma versão nova do `langchain-postgres` muda o schema ou passa a recriar a tabela. | Versão fixada (<0.1). Os testes de integração cobrem a convivência com a coluna gerada. |
 | R4 | `CREATE EXTENSION unaccent` sem permissão em produção. | Falha leve no startup (o lexical degrada). A CLI de reindexação acusa o erro. O README traz o SQL para o DBA. |
 | R5 | `ALTER TABLE ... ADD COLUMN STORED` reescreve a tabela com lock exclusivo. | Com a base atual leva milissegundos. Para bases grandes, documentar a execução em janela de manutenção. |

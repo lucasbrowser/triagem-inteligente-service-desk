@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Status | **Rascunho v2 — decisões D1–D5 adotadas (seção 10), aguardando aprovação** |
+| Status | **Aprovada (v3)**. A v3 revisou o CA-17 e a D5 durante a implementação, com aprovação. |
 | Branch | `feat/001-busca-hibrida` |
 | Módulo afetado | ai-service (recuperação de trechos da base de conhecimento) |
 | Plano / tarefas | `plan.md` e `tasks.md` (criados após aprovação desta spec) |
@@ -118,7 +118,7 @@ comando e poder voltar à busca anterior por configuração, **para** implantar 
 | CA-14 | RF-10 | **Dado** uma base indexada antes desta mudança, **quando** o comando de reindexação é executado, **então** todos os trechos ficam encontráveis pelas duas buscas, e executá-lo de novo não duplica nada. |
 | CA-15 | RF-11, RF-12 | **Dado** o conjunto de avaliação, **quando** o comando de avaliação é executado, **então** é exibida uma tabela com hit@k, MRR e latência (média/p95) para baseline e nova busca, e é gerado um arquivo estruturado com os mesmos números. |
 | CA-16 | RF-12, RNF-03 | **Dado** o modo simulado, **quando** a avaliação é executada duas vezes, **então** as métricas de qualidade são idênticas. |
-| CA-17 | RF-12 | **Dado** o conjunto de avaliação em modo simulado, **quando** baseline e busca híbrida são comparadas, **então** a híbrida tem hit@k (k = 1, 3, 5) e MRR **maiores ou iguais** aos do baseline, e atinge **hit@5 ≥ 0,80** e **MRR ≥ 0,60** em valores absolutos (D5). |
+| CA-17 | RF-12 | **Dado** o conjunto de avaliação em modo simulado, **quando** baseline e busca híbrida são comparadas, **então** a híbrida tem hit@k (k = 1, 3, 5) e MRR **maiores ou iguais** aos do baseline e atinge **hit@5 ≥ 0,80**. **E dado** o modo real (embeddings de verdade), **quando** a avaliação opcional for executada, **então** a meta é **MRR ≥ 0,60** (D5, revisada na v3). |
 | CA-18 | RF-13, RNF-05 | **Dado** um chamado triado em modo híbrido, **quando** o evento de resultado é publicado, **então** ele tem exatamente os mesmos campos e tipos de hoje, e o backend o aceita sem alteração. |
 | CA-19 | RNF-04 | **Dado** `FAKE_LLM=true` e nenhuma chave de API, **quando** a stack sobe, a base é indexada e um chamado é criado, **então** a triagem completa em modo híbrido funciona, e a reordenação fica desligada mesmo se configurada como ligada. |
 | CA-20 | RNF-07 | **Dado** uma recuperação executada, **quando** os logs são inspecionados, **então** constam o modo, as contagens e as latências por etapa, e o texto do chamado não aparece. |
@@ -162,6 +162,6 @@ RF/RNF/CA referenciados.
 | **D2** | A reordenação pode usar um serviço externo pago? | **Não.** A reordenação roda localmente no serviço de IA, sem custo por chamado e sem enviar dados a terceiros. | Opção mais conservadora para custo e privacidade (princípios 3 e 4 da constituição). | RF-05, RNF-02, RNF-06 |
 | **D3** | Quais são as metas de latência? | p95 ≤ **300 ms** sem reordenação e ≤ **1,5 s** com reordenação, medidos localmente. | A busca por termos e a combinação são baratas. A reordenação local em CPU é o custo dominante. | RNF-01, CA-23 |
 | **D4** | De onde vêm a base e o conjunto de avaliação? | Base de exemplo ampliada para **15–20 documentos fictícios** e **40–60 consultas sintéticas**, cerca de metade em paráfrase. | Não há chamados reais anonimizados disponíveis, e com 3 documentos a avaliação não diferencia os modos. | RF-11, CA-24 |
-| **D5** | Qual é o critério de aceite e qual o modo padrão? | A avaliação de aceite roda em **modo simulado** (determinística, sem chave), exigindo híbrida ≥ baseline **e** hit@5 ≥ 0,80 e MRR ≥ 0,60. A execução em modo real é **opcional e manual**, com resultado registrado se houver chave. O modo **híbrido vira o padrão** e o modo "somente significado" fica disponível para reversão. Reordenação desligada por padrão. | Comparação relativa contra um baseline aleatório é fraca, então metas absolutas tornam o aceite significativo. | RF-09, RF-05, CA-17 |
+| **D5** | Qual é o critério de aceite e qual o modo padrão? | A avaliação de aceite roda em **modo simulado** (determinística, sem chave), exigindo híbrida ≥ baseline em todas as métricas **e** hit@5 ≥ 0,80. A meta **MRR ≥ 0,60** vale só para o **modo real**, cuja execução é **opcional e manual**, com resultado registrado se houver chave. *(v3: no modo simulado a similaridade por significado é ruído, por hash, e rebaixa o MRR da combinação. Medido: híbrida 0,424, só termos 0,787, baseline 0,141. Ajustar pesos só para esse modo foi descartado.)* O modo **híbrido vira o padrão** e o modo "somente significado" fica disponível para reversão. Reordenação desligada por padrão. | Comparação relativa contra um baseline aleatório é fraca, então metas absolutas tornam o aceite significativo. | RF-09, RF-05, CA-17 |
 
 Não restam itens [PRECISA ESCLARECER].
