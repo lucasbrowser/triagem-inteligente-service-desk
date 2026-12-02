@@ -25,7 +25,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
     - `pytest` padrão continua com 7 testes verdes e ignora os testes `db`;
     - `pytest -m db` passa contra o Postgres do compose.
 
-- [ ] **T02 — feat(config): configurações da busca híbrida e da reordenação**
+- [x] **T02 — feat(config): configurações da busca híbrida e da reordenação**
   - Atende: RF-05, RF-09, RNF-04 (D5).
   - Teste primeiro: `tests/test_config.py`:
     - padrões: `search_mode == "hybrid"` e `rerank_enabled is False`;

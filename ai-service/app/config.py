@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -16,14 +18,35 @@ class Settings(BaseSettings):
     max_rewrite_attempts: int = 2
     top_k: int = 5
 
+    # ---- Recuperação (spec 001) ----
+    search_mode: Literal["vector", "hybrid"] = "hybrid"  # "vector" = comportamento anterior (rollback)
+    retrieval_candidates: int = 20  # candidatos por ramo antes da fusão
+    rrf_k: int = 60
+    hybrid_vector_weight: float = 1.0
+    hybrid_lexical_weight: float = 1.0
+    fts_config: str = "pt_unaccent"
+    kb_collection: str | None = None  # sobrescreve o nome da coleção (avaliação/testes)
+
+    # ---- Reordenação local (desligada por padrão; nunca ativa com FAKE_LLM) ----
+    rerank_enabled: bool = False
+    rerank_model: str = "BAAI/bge-reranker-v2-m3-int8"
+    rerank_candidates: int = 20
+    rerank_timeout_ms: int = 1500
+
     @property
     def sqlalchemy_url(self) -> str:
         return self.database_url.replace("postgresql://", "postgresql+psycopg://", 1)
 
     @property
     def collection_name(self) -> str:
+        if self.kb_collection:
+            return self.kb_collection
         # Embeddings falsos e reais têm dimensões diferentes: coleções separadas.
         return "kb_fake" if self.fake_llm else "kb"
+
+    @property
+    def rerank_active(self) -> bool:
+        return self.rerank_enabled and not self.fake_llm
 
 
 settings = Settings()
