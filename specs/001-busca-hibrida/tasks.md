@@ -185,7 +185,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
     - nenhuma consulta `paraphrase` contém o código ou a sigla característica do documento relevante (lista de termos-chave no próprio item, campo `key_terms`).
   - Feito quando: `evals/retrieval_dataset.jsonl` existe e o teste está verde.
 
-- [ ] **T16 — feat(evals): CLI de avaliação baseline × híbrida**
+- [x] **T16 — feat(evals): CLI de avaliação baseline × híbrida**
   - Atende: RF-12 (CA-15, CA-16).
   - Teste primeiro: `tests/test_run_retrieval_eval.py` (unitário, com `search_with_trace` substituído por stub):
     - gera a tabela com hit@1/3/5, MRR@5, latência média e p95 (total e sem embedding) para cada modo;
