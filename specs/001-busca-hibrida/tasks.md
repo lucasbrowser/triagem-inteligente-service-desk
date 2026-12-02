@@ -161,7 +161,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
 
 ## Bloco D — Dados e avaliação
 
-- [ ] **T14 [P] — docs(kb): amplia a base de conhecimento de exemplo**
+- [x] **T14 [P] — docs(kb): amplia a base de conhecimento de exemplo**
   - Atende: RF-11 (D4). Pode ser feita a qualquer momento depois da T01.
   - Teste primeiro: `tests/test_kb.py`:
     - entre 15 e 20 arquivos `.md`;
