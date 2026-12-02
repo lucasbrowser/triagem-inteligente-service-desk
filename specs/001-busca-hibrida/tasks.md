@@ -89,7 +89,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
     - `to_tsvector('public.pt_unaccent','autenticação')` é igual ao de `'autenticacao'`.
   - Feito quando: `app/rag/schema.py` está implementado, o `PGVector.add_documents` continua funcionando com a coluna extra e `pytest` e `pytest -m db` estão verdes.
 
-- [ ] **T08 — feat(rag): busca lexical segura com filtros e similaridade**
+- [x] **T08 — feat(rag): busca lexical segura com filtros e similaridade**
   - Atende: RF-01, RF-08, RF-14, RNF-06 (plano §2.3, §2.4).
   - Teste primeiro: `tests/integration/test_lexical_db.py` (`db`), com documentos sintéticos numa coleção isolada:
     - CA-01: "erro 809" coloca o documento do 809 em 1º lugar;
