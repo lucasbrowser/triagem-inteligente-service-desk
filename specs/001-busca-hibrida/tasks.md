@@ -112,7 +112,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
     - `ingest_document` grava ids `{coleção}:{doc_id}:{i}`, faz upsert e depois apaga os ids antigos do mesmo `doc_id` na mesma coleção;
     - as suítes estão verdes.
 
-- [ ] **T10 — feat(rag): orquestração híbrida no retriever**
+- [x] **T10 — feat(rag): orquestração híbrida no retriever**
   - Atende: RF-02, RF-03, RF-04, RF-05, RF-07, RF-08, RF-09, RF-14, RNF-09.
   - Teste primeiro:
     - `tests/test_retriever.py` (unitário, com ramos e embeddings substituídos por stubs):

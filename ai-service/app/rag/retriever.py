@@ -1,21 +1,177 @@
+"""Recuperação de trechos da base de conhecimento (spec 001).
+
+- SEARCH_MODE=vector: busca só por significado (comportamento anterior, rollback).
+- SEARCH_MODE=hybrid: significado + termos (full-text pt), fusão RRF e reordenação local opcional.
+
+Em qualquer modo, cada item devolvido tem o mesmo formato de antes:
+{doc_id, title, snippet, content, score}, onde `score` é a similaridade por significado entre a
+consulta e o trecho (D1/RF-14) — a ORDEM da lista vem da fusão/reordenação, não do score.
+"""
+import logging
+import time
+from dataclasses import dataclass, field
+from typing import Literal
+
 from app.config import settings
-from app.rag.store import vector_store
+from app.rag.fusion import rrf_fuse
+from app.rag.lexical import lexical_search
+from app.rag.rerank import Reranker, apply_rerank, get_reranker
+from app.rag.store import embeddings, vector_store
+
+log = logging.getLogger("triagem.rag")
+
+SNIPPET_CHARS = 300
 
 
-def search(query: str, category: str | None = None, k: int | None = None) -> list[dict]:
-    """Busca vetorial com filtro por categoria.
+@dataclass
+class Trace:
+    mode: str
+    filter_keys: list[str]
+    vector: int = 0
+    lexical: int = 0
+    fused: int = 0
+    returned: int = 0
+    lexical_status: Literal["ok", "error", "skipped"] = "skipped"
+    rerank: str = "off"
+    timings_ms: dict[str, float] = field(default_factory=dict)
 
-    TODO: busca híbrida (BM25/tsvector + vetor) e reranking; filtro por permissão/cliente.
-    """
-    flt = {"category": category} if category and category != "OUTROS" else None
-    results = vector_store().similarity_search_with_score(query, k=k or settings.top_k, filter=flt)
-    return [
-        {
-            "doc_id": d.metadata.get("doc_id", ""),
-            "title": d.metadata.get("title", ""),
-            "snippet": d.page_content[:300],
-            "content": d.page_content,
-            "score": round(1 - float(dist), 4),  # distância cosseno -> similaridade
-        }
-        for d, dist in results
-    ]
+
+def build_filters(category: str | None, extra: dict[str, str] | None = None) -> dict[str, str]:
+    """Filtro único aplicado a todos os ramos (RF-07/RF-08). OUTROS/None = sem filtro de categoria."""
+    flt: dict[str, str] = {}
+    if category and category != "OUTROS":
+        flt["category"] = category
+    for key, value in (extra or {}).items():
+        if not isinstance(value, str):
+            raise ValueError(f"filtro {key!r} deve ser string, recebido {type(value).__name__}")
+        flt[key] = value
+    return flt
+
+
+def _item(content: str, metadata: dict, similarity: float) -> dict:
+    return {
+        "doc_id": metadata.get("doc_id", ""),
+        "title": metadata.get("title", ""),
+        "snippet": content[:SNIPPET_CHARS],
+        "content": content,
+        "score": round(float(similarity), 4),
+    }
+
+
+def search(
+    query: str,
+    category: str | None = None,
+    k: int | None = None,
+    filters: dict[str, str] | None = None,
+) -> list[dict]:
+    return search_with_trace(query, category=category, k=k, filters=filters)[0]
+
+
+def search_with_trace(
+    query: str,
+    category: str | None = None,
+    k: int | None = None,
+    filters: dict[str, str] | None = None,
+    *,
+    mode: Literal["vector", "hybrid"] | None = None,
+    reranker: Reranker | None = None,
+    rerank: bool | None = None,
+) -> tuple[list[dict], Trace]:
+    """`mode`, `reranker` e `rerank` sobrepõem a configuração (usados pela avaliação)."""
+    start = time.perf_counter()
+    k = k or settings.top_k
+    mode = mode or settings.search_mode
+    flt = build_filters(category, filters)
+    trace = Trace(mode=mode, filter_keys=sorted(flt))
+
+    if mode == "vector":
+        results = _vector_only(query, k, flt, trace)
+    else:
+        results = _hybrid(query, k, flt, trace, reranker, rerank)
+
+    trace.returned = len(results)
+    trace.timings_ms["total"] = _ms(start)
+    return results, trace
+
+
+# ------------------------------------------------------------------ modos
+def _vector_only(query: str, k: int, flt: dict[str, str], trace: Trace) -> list[dict]:
+    """Comportamento anterior à spec 001 (CA-12)."""
+    t = time.perf_counter()
+    results = vector_store().similarity_search_with_score(query, k=k, filter=flt or None)
+    trace.timings_ms["vector"] = _ms(t)
+    trace.vector = len(results)
+    # distância cosseno -> similaridade
+    return [_item(d.page_content, d.metadata, 1 - float(dist)) for d, dist in results]
+
+
+def _hybrid(
+    query: str,
+    k: int,
+    flt: dict[str, str],
+    trace: Trace,
+    reranker: Reranker | None,
+    rerank: bool | None,
+) -> list[dict]:
+    n = settings.retrieval_candidates
+
+    t = time.perf_counter()
+    qvec = embeddings().embed_query(query)
+    trace.timings_ms["embed"] = _ms(t)
+
+    items: dict[str, dict] = {}
+
+    t = time.perf_counter()
+    vec = vector_store().similarity_search_with_score_by_vector(qvec, k=n, filter=flt or None)
+    trace.timings_ms["vector"] = _ms(t)
+    trace.vector = len(vec)
+    vector_ids = []
+    for d, dist in vec:
+        items.setdefault(d.id, _item(d.page_content, d.metadata, 1 - float(dist)))
+        vector_ids.append(d.id)
+
+    t = time.perf_counter()
+    lexical_ids = []
+    try:
+        hits = lexical_search(query, qvec, flt, n)
+        trace.lexical_status = "ok"
+    except Exception as exc:  # noqa: BLE001 - lexical indisponível não derruba a triagem
+        log.warning("busca lexical falhou (%s); usando só a busca vetorial", type(exc).__name__)
+        hits = []
+        trace.lexical_status = "error"
+    trace.timings_ms["lexical"] = _ms(t)
+    trace.lexical = len(hits)
+    for h in hits:
+        items.setdefault(h.id, _item(h.content, h.metadata, h.similarity))
+        lexical_ids.append(h.id)
+
+    t = time.perf_counter()
+    fused = rrf_fuse(
+        {"vector": vector_ids, "lexical": lexical_ids},
+        k=settings.rrf_k,
+        weights={"vector": settings.hybrid_vector_weight, "lexical": settings.hybrid_lexical_weight},
+        limit=len(items),
+    )
+    ordered = [items[f.id] for f in fused]
+    trace.timings_ms["fuse"] = _ms(t)
+    trace.fused = len(ordered)
+
+    enabled = settings.rerank_active if rerank is None else rerank
+    if enabled and reranker is None:
+        reranker = get_reranker(settings.rerank_model)
+    t = time.perf_counter()
+    ordered, trace.rerank = apply_rerank(
+        query,
+        ordered,
+        reranker,
+        enabled=enabled,
+        top_m=settings.rerank_candidates,
+        timeout_ms=settings.rerank_timeout_ms,
+    )
+    trace.timings_ms["rerank"] = _ms(t)
+
+    return ordered[:k]
+
+
+def _ms(since: float) -> float:
+    return round((time.perf_counter() - since) * 1000, 2)
