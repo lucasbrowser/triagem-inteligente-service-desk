@@ -128,7 +128,7 @@ O RRF só usa posições, dispensa calibração e é o padrão de mercado para b
 |---|---|
 | Biblioteca | `fastembed` (`TextCrossEncoder`, ONNX Runtime em CPU), cerca de 230 MB instalada, **sem torch** |
 | Modelo padrão | `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`: multilíngue (treinado no mMARCO, inclui português), Apache-2.0, ~0,47 GB, registrado no `fastembed` como modelo customizado (ONNX do próprio repositório no Hugging Face). *(Revisado na T13: o `bge-reranker-v2-m3-int8` mediu p95 de 42,8 s com 20 candidatos e 11,9 s com 10.)* |
-| Candidatos | top `RERANK_CANDIDATES=10` da fusão, cada um truncado em `RERANK_MAX_CHARS=512` caracteres, cortados depois em `top_k` |
+| Candidatos | top `RERANK_CANDIDATES=5` da fusão, cada um truncado em `RERANK_MAX_CHARS=512` caracteres, cortados depois em `top_k` |
 | Tempo limite | `RERANK_TIMEOUT_MS=1500`, via `ThreadPoolExecutor.result(timeout)`. A thread que estourar é abandonada e o resultado é ignorado. |
 | Degradação | qualquer exceção (biblioteca ausente, falha no download do modelo, timeout) mantém a ordem da fusão e gera `log.warning` sem o texto (RF-06, CA-09) |
 | Ativação | `rerank_active = RERANK_ENABLED and not FAKE_LLM` (RNF-04, CA-19) |
@@ -210,7 +210,7 @@ A operação é idempotente: rodar de novo não duplica nada (CA-14).
 | `FTS_CONFIG` | `pt_unaccent` | configuração de texto usada na coluna e na consulta |
 | `RERANK_ENABLED` | `false` | liga a reordenação (ignorado se `FAKE_LLM=true`) |
 | `RERANK_MODEL` | `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` | modelo do `fastembed` (nativo ou registrado como customizado) |
-| `RERANK_CANDIDATES` | `10` | quantos itens da fusão vão para o reranker |
+| `RERANK_CANDIDATES` | `5` | quantos itens da fusão vão para o reranker (10 deu p95 de 1.518 ms na avaliação final; reduzido conforme R2) |
 | `RERANK_MAX_CHARS` | `512` | truncamento de cada candidato antes da reordenação |
 | `RERANK_TIMEOUT_MS` | `1500` | tempo limite antes de degradar |
 | `KB_COLLECTION` | *(vazio)* | sobrescreve o nome da coleção. Usado pela avaliação e pelos testes de integração para isolar dados. |

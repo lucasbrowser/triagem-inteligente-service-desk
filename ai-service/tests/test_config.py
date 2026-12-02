@@ -21,7 +21,7 @@ def test_padroes_da_busca(monkeypatch):
     assert s.hybrid_vector_weight == 1.0 and s.hybrid_lexical_weight == 1.0
     assert s.fts_config == "pt_unaccent"
     assert s.rerank_model == "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
-    assert s.rerank_candidates == 10
+    assert s.rerank_candidates == 5
     assert s.rerank_max_chars == 512
     assert s.rerank_timeout_ms == 1500
 
