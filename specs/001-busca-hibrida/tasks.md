@@ -80,7 +80,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
 
 ## Bloco C — Banco e busca
 
-- [ ] **T07 — feat(rag): schema lexical idempotente (pt_unaccent, coluna gerada, GIN)**
+- [x] **T07 — feat(rag): schema lexical idempotente (pt_unaccent, coluna gerada, GIN)**
   - Atende: RF-01, RF-10 (plano §2.1, §2.2, §3).
   - Teste primeiro: `tests/integration/test_schema_db.py` (`db`):
     - rodar `ensure_lexical_schema()` duas vezes não gera erro;

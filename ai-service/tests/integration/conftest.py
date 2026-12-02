@@ -7,23 +7,21 @@ import uuid
 import pytest
 
 from app.config import settings
+from app.rag import store
 
 
 @pytest.fixture
-def isolated_collection():
-    """Coleção PGVector exclusiva do teste, apagada no teardown."""
-    from langchain_postgres import PGVector
+def isolated_collection(monkeypatch):
+    """Coleção exclusiva do teste (KB_COLLECTION=test_<uuid>), apagada no teardown.
 
-    from app.rag.store import embeddings
-
-    name = f"test_{uuid.uuid4().hex[:12]}"
-    store = PGVector(
-        embeddings=embeddings(),
-        collection_name=name,
-        connection=settings.sqlalchemy_url,
-        use_jsonb=True,
-    )
+    Devolve o PGVector da aplicação (`store.vector_store()`) já apontando para a coleção.
+    """
+    monkeypatch.setattr(settings, "fake_llm", True)
+    monkeypatch.setattr(settings, "kb_collection", f"test_{uuid.uuid4().hex[:12]}")
+    store.vector_store.cache_clear()
+    vs = store.vector_store()
     try:
-        yield store
+        yield vs
     finally:
-        store.delete_collection()
+        vs.delete_collection()
+        store.vector_store.cache_clear()
