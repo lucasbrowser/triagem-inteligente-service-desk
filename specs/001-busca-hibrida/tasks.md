@@ -45,7 +45,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
   - Teste primeiro: `tests/test_contracts.py`. Serializa `TicketTriaged` com uma `Source` via `model_dump_json(by_alias=True)` e compara o conjunto **exato** de chaves e tipos com o esperado pelo `Events.java` (`ticketId, status, category, priority, sentiment, suggestedReply, confidence, sources[docId,title,snippet,score]`).
   - Feito quando: o teste está verde sem alterar `schemas.py`. É um teste de caracterização: não há implementação, e ele precisa passar de primeira e falhar se alguém mexer no contrato. Validar isso alterando um campo temporariamente.
 
-- [ ] **T04 [P] — feat(rag): fusão RRF determinística**
+- [x] **T04 [P] — feat(rag): fusão RRF determinística**
   - Atende: RF-03, RF-04, RNF-03.
   - Teste primeiro: `tests/test_fusion.py`:
     - CA-04: trecho repetido aparece uma vez e a lista respeita o limite;
