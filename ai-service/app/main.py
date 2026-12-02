@@ -6,15 +6,22 @@ from langgraph.types import Command
 
 from app.graph.builder import get_graph
 from app.rag.ingest import ingest_document
+from app.rag.schema import ensure_lexical_schema
 from app.schemas import KbDocument, ReviewRequest, ReviewResponse
 from app.worker import start_worker
 
 logging.basicConfig(level=logging.INFO)
+log = logging.getLogger("triagem")
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     get_graph()  # cria tabelas de checkpoint e valida a conexão
+    try:
+        ensure_lexical_schema()  # busca híbrida (spec 001); idempotente
+    except Exception:
+        # Sem o schema, a busca lexical degrada para só vetorial (o serviço continua de pé).
+        log.exception("falha ao aplicar o schema lexical; busca por termos indisponível")
     start_worker()  # em produção, o worker pode virar um processo separado
     yield
 

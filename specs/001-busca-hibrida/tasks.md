@@ -137,7 +137,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
   - Teste primeiro: `tests/test_retriever.py::test_log_sem_texto`. Com `caplog`, a linha `retrieval mode=...` contém contagens, `rerank=` e os tempos `t_*`, e **não** contém nenhuma palavra da consulta nem os valores dos filtros.
   - Feito quando: há uma linha `INFO` por recuperação no logger `triagem.rag` e os testes estão verdes.
 
-- [ ] **T12 — feat(rag): CLI de reindexação e schema no startup**
+- [x] **T12 — feat(rag): CLI de reindexação e schema no startup**
   - Atende: RF-10 (CA-14).
   - Teste primeiro: `tests/integration/test_reindex_db.py` (`db`):
     - partindo de uma base criada **sem** a coluna (simulada com `DROP COLUMN`), `reindex.main([pasta])` deixa todos os trechos encontráveis pelos dois ramos;
