@@ -163,7 +163,10 @@ retrieval mode=hybrid filters=[category] vector=20 lexical=7 fused=20 rerank=off
 ### 2.9 Robustez extra (dentro do escopo)
 
 - **Falha do ramo lexical** (por exemplo, a coluna ainda não existe porque o schema não foi aplicado): `log.warning` e seguir só com o ramo vetorial. É o mesmo espírito do RF-04, e a triagem não cai.
-- **Reingestão sem órfãos:** `ingest_document` faz upsert dos novos trechos `doc_id:0..n-1` e **depois** apaga os trechos da mesma coleção com `cmetadata->>'doc_id' = :doc_id` cujo id não está no conjunto novo. Nunca há janela em que o documento some (CA-13).
+- **Reingestão sem órfãos:** `ingest_document` faz upsert dos novos trechos e **depois** apaga os trechos da mesma coleção com `cmetadata->>'doc_id' = :doc_id` cujo id não está no conjunto novo. Nunca há janela em que o documento some (CA-13).
+- **Ids de trecho por coleção** *(correção aprovada durante a T09)*. Formato: `{coleção}:{doc_id}:{i}`, por exemplo `kb_fake:reset-vpn:0`.
+  - **Por quê:** no PGVector o `id` é chave primária **global** da tabela, e o upsert (`ON CONFLICT (id) DO UPDATE`) não altera o `collection_id`. Com o formato antigo `doc_id:i`, ingerir o mesmo documento em outra coleção sobrescrevia a linha da primeira. Isso afetava `kb` × `kb_fake` e quebrava o isolamento das coleções `eval_*` e `test_*`.
+  - **Contratos:** o id do trecho é interno; o `Source` expõe só `docId`.
 
 ## 3. Schema, índices e migração
 
@@ -186,6 +189,8 @@ retrieval mode=hybrid filters=[category] vector=20 lexical=7 fused=20 rerank=off
 3. Verifica e imprime o total de trechos na coleção, quantos estão com `document_tsv IS NULL` (deve ser 0) e se há duplicatas.
 
 A operação é idempotente: rodar de novo não duplica nada (CA-14).
+
+**Migração dos ids antigos (`doc_id:i`):** a reingestão (passo 2) grava os ids no formato novo `{coleção}:{doc_id}:{i}`. A poda remove do mesmo `doc_id` na coleção tudo o que não está no conjunto novo, então os ids antigos somem. Não é preciso SQL extra, mas é preciso **reingerir a pasta** ao menos uma vez depois do deploy.
 
 **Por que não Flyway, Alembic ou `db/init.sql`:**
 - O `init.sql` só roda com volume novo, e bases existentes ficariam sem migrar.
@@ -303,6 +308,7 @@ MSYS_NO_PATHCONV=1 docker run --rm --network triagem-inteligente-service-desk_de
 | R5 | `ALTER TABLE ... ADD COLUMN STORED` reescreve a tabela com lock exclusivo. | Com a base atual leva milissegundos. Para bases grandes, documentar a execução em janela de manutenção. |
 | R6 | A thread do reranker que estourou o timeout continua consumindo CPU. | Aceito: o worker processa um chamado por vez (`prefetch=1`). Fica documentado. |
 | R7 | O `score` não acompanha a ordem (D1). | Documentado no README. |
+| R8 | *(achado na T09)* Ids de trecho colidem entre coleções porque a PK do PGVector é global. A ingestão numa coleção sobrescreve outra. | Ids prefixados pela coleção (§2.9). Teste de integração de isolamento. Migração por reingestão (§3). |
 
 ## 10. Rollback
 

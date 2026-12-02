@@ -105,8 +105,12 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
   - Teste primeiro: `tests/integration/test_ingest_db.py` (`db`):
     - um documento com 3 trechos reingerido com 1 trecho fica com 1 linha;
     - um termo que só existia na versão antiga não é encontrado nem pela busca vetorial nem pela lexical;
-    - outros documentos e outras coleções ficam intactos.
-  - Feito quando: `ingest_document` faz upsert e depois apaga os ids antigos do mesmo `doc_id` na mesma coleção, e as suítes estão verdes.
+    - outros documentos e outras coleções ficam intactos;
+    - *(correção do plano, R8)* o mesmo `doc_id` ingerido em duas coleções gera linhas independentes;
+    - um trecho no formato antigo (`doc_id:i`) some depois da reingestão.
+  - Feito quando:
+    - `ingest_document` grava ids `{coleção}:{doc_id}:{i}`, faz upsert e depois apaga os ids antigos do mesmo `doc_id` na mesma coleção;
+    - as suítes estão verdes.
 
 - [ ] **T10 — feat(rag): orquestração híbrida no retriever**
   - Atende: RF-02, RF-03, RF-04, RF-05, RF-07, RF-08, RF-09, RF-14, RNF-09.
