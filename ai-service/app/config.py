@@ -1,10 +1,17 @@
 from typing import Literal
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    # ---- Ambiente e segredos (spec 002, RNF-02) ----
+    # Padrão SEGURO: "production" recusa subir sem SERVICE_TOKEN forte. O compose local usa "local".
+    app_env: Literal["local", "production"] = "production"
+    # Credencial que o backend envia nos endpoints internos (/v1/*). Vazio -> esses endpoints negam.
+    service_token: SecretStr | None = None
 
     database_url: str = "postgresql://triagem:triagem@localhost:5432/triagem"
     rabbitmq_url: str = "amqp://guest:guest@localhost:5672/"
@@ -48,6 +55,21 @@ class Settings(BaseSettings):
     @property
     def rerank_active(self) -> bool:
         return self.rerank_enabled and not self.fake_llm
+
+
+DEMO_SECRET_PREFIX = "dev-"
+
+
+def check_runtime_secrets(s: Settings) -> None:
+    """Fora do perfil local, exige segredos reais (CA-30). A mensagem nunca contém o valor."""
+    if s.app_env == "local":
+        return
+    token = s.service_token.get_secret_value().strip() if s.service_token else ""
+    if not token or token.startswith(DEMO_SECRET_PREFIX):
+        raise RuntimeError(
+            "SERVICE_TOKEN ausente ou de demonstração com APP_ENV=production: defina um segredo real "
+            "(ou APP_ENV=local, só para desenvolvimento)"
+        )
 
 
 settings = Settings()

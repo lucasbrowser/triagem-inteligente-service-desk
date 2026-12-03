@@ -54,6 +54,9 @@ services:
     environment:
       DATABASE_URL: postgresql://triagem:triagem@postgres:5432/triagem
       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+      # Ambiente LOCAL: aceita o token de demonstração. Fora dele, SERVICE_TOKEN real é obrigatório.
+      APP_ENV: local
+      SERVICE_TOKEN: ${SERVICE_TOKEN:-dev-service-token-somente-local}
     ports: ["8000:8000"]
     # Reordenação local (opcional): construa com INSTALL_RERANK=true e descomente o volume abaixo para não
     # baixar o modelo (~0,5 GB) a cada recriação do contêiner.

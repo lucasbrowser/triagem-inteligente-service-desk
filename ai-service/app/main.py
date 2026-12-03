@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException
 from langgraph.types import Command
 
-from app.config import settings
+from app.config import check_runtime_secrets, settings
 from app.graph.builder import get_graph
 from app.rag.ingest import ingest_document
 from app.rag.rerank import get_reranker, warmup
@@ -19,6 +19,7 @@ log = logging.getLogger("triagem")
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    check_runtime_secrets(settings)  # spec 002 (RNF-02): antes de abrir banco ou fila
     get_graph()  # cria tabelas de checkpoint e valida a conexão
     try:
         ensure_lexical_schema()  # busca híbrida (spec 001); idempotente

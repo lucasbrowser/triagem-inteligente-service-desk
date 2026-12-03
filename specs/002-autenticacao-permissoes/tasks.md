@@ -102,7 +102,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
   - Feito quando: `TicketCreated.access_context: dict | None`; o worker põe `access_tags` no estado
     inicial; o C7 (`ticket.triaged`) segue inalterado, com o teste de contrato da 001 verde.
 
-- [ ] **T08 — feat(config): perfil de ambiente e segredo de serviço com subida segura (RNF-02)** [P]
+- [x] **T08 — feat(config): perfil de ambiente e segredo de serviço com subida segura (RNF-02)** [P]
   - Teste primeiro: `tests/test_config.py` e `tests/test_startup.py`:
     - padrão `APP_ENV=production`;
     - em `production`, `SERVICE_TOKEN` vazio ou `dev-…` → a subida falha com mensagem que **não**
