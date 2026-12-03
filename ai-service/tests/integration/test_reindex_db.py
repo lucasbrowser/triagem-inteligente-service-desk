@@ -8,8 +8,8 @@ from app.rag.store import collection_id, embeddings, sql_engine
 pytestmark = pytest.mark.db
 
 KB = {
-    "REDE_VPN/vpn-809.md": "# Erro 809 na VPN\n\nA porta L2TP está bloqueada pelo firewall.",
-    "EMAIL/outlook.md": "# Outlook não sincroniza\n\nRecrie o perfil do Outlook.",
+    "REDE_VPN/vpn-809.md": "---\nvisibility: PUBLICO\n---\n# Erro 809 na VPN\n\nA porta L2TP está bloqueada pelo firewall.",
+    "EMAIL/outlook.md": "---\nvisibility: PUBLICO\n---\n# Outlook não sincroniza\n\nRecrie o perfil do Outlook.",
 }
 
 

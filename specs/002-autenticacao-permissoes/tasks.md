@@ -51,7 +51,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
   - Feito quando: `app/auth/access.py::allowed_tags` é pura e cobre a tabela (CA-17, CA-18 na parte
     da política).
 
-- [ ] **T04 — feat(rag): visibilidade declarada e validada na ingestão (RF-14)** [P]
+- [x] **T04 — feat(rag): visibilidade declarada e validada na ingestão (RF-14)** [P]
   - Teste primeiro: `tests/test_visibility.py`:
     - *front matter* válido (os três níveis, várias equipes);
     - inválido (ausente, nível desconhecido, EQUIPE sem equipe, equipe inválida) → `ValueError`;

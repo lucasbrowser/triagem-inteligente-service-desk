@@ -4,6 +4,9 @@ from sqlalchemy import text
 from app.config import settings
 from app.rag import retriever
 from app.rag.ingest import ingest_document
+from app.rag.visibility import parse_visibility
+
+PUBLIC = parse_visibility("PUBLICO")
 from app.rag.schema import ensure_lexical_schema
 from app.rag.store import embeddings, sql_engine, vector_store
 
@@ -22,7 +25,7 @@ DOCS = [
 def kb(isolated_collection):
     ensure_lexical_schema()
     for doc_id, title, category, content in DOCS:
-        ingest_document(doc_id, title, category, content)
+        ingest_document(doc_id, title, category, content, PUBLIC)
     return isolated_collection
 
 

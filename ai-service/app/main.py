@@ -43,7 +43,7 @@ def health():
 
 @app.post("/v1/kb/ingest")
 def kb_ingest(doc: KbDocument):
-    chunks = ingest_document(doc.doc_id, doc.title, doc.category, doc.content)
+    chunks = ingest_document(doc.doc_id, doc.title, doc.category, doc.content, doc.parsed_visibility())
     return {"docId": doc.doc_id, "chunks": chunks}
 
 

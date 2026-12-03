@@ -3,6 +3,9 @@ from langchain_core.documents import Document
 from sqlalchemy import text
 
 from app.rag.ingest import ingest_document
+from app.rag.visibility import parse_visibility
+
+PUBLIC = parse_visibility("PUBLICO")
 from app.rag.lexical import lexical_search
 from app.rag.schema import ensure_lexical_schema
 from app.rag.store import collection_id, embeddings, sql_engine
@@ -31,10 +34,10 @@ def _ids_of(doc_id: str) -> list[str]:
 
 def test_reingestao_menor_remove_trechos_orfaos(isolated_collection):  # CA-13
     ensure_lexical_schema()
-    assert ingest_document("impressora", "Impressora", "HARDWARE", LONG) >= 3
+    assert ingest_document("impressora", "Impressora", "HARDWARE", LONG, PUBLIC) >= 3
     assert len(_ids_of("impressora")) >= 3
 
-    assert ingest_document("impressora", "Impressora", "HARDWARE", SHORT) == 1
+    assert ingest_document("impressora", "Impressora", "HARDWARE", SHORT, PUBLIC) == 1
     assert _ids_of("impressora") == [_cid("impressora", 0)]
 
     # termo que só existia na versão antiga não é encontrado por nenhuma das buscas
@@ -50,8 +53,8 @@ def test_reingestao_nao_toca_outros_documentos(isolated_collection):
     isolated_collection.add_documents(
         [Document(page_content="Outro documento", metadata={"doc_id": "outro"})], ids=["outro:0"]
     )
-    ingest_document("impressora", "Impressora", "HARDWARE", LONG)
-    ingest_document("impressora", "Impressora", "HARDWARE", SHORT)
+    ingest_document("impressora", "Impressora", "HARDWARE", LONG, PUBLIC)
+    ingest_document("impressora", "Impressora", "HARDWARE", SHORT, PUBLIC)
     assert _ids_of("outro") == ["outro:0"]
 
 
@@ -60,14 +63,14 @@ def test_reingestao_nao_toca_outras_colecoes(isolated_collection, monkeypatch):
     from app.rag import store
 
     ensure_lexical_schema()
-    ingest_document("impressora", "Impressora", "HARDWARE", LONG)
+    ingest_document("impressora", "Impressora", "HARDWARE", LONG, PUBLIC)
     before = len(_ids_of("impressora"))
 
     original = settings.kb_collection
     monkeypatch.setattr(settings, "kb_collection", original + "_b")
     store.vector_store.cache_clear()
     try:
-        ingest_document("impressora", "Impressora", "HARDWARE", SHORT)
+        ingest_document("impressora", "Impressora", "HARDWARE", SHORT, PUBLIC)
         assert _ids_of("impressora") == [_cid("impressora", 0)]
     finally:
         store.vector_store().delete_collection()
@@ -87,12 +90,12 @@ def test_mesmo_doc_em_duas_colecoes_gera_linhas_independentes(isolated_collectio
     from app.rag import store
 
     ensure_lexical_schema()
-    ingest_document("vpn", "VPN", "REDE_VPN", "Conteúdo da coleção A")
+    ingest_document("vpn", "VPN", "REDE_VPN", "Conteúdo da coleção A", PUBLIC)
     original = settings.kb_collection
     monkeypatch.setattr(settings, "kb_collection", original + "_b")
     store.vector_store.cache_clear()
     try:
-        ingest_document("vpn", "VPN", "REDE_VPN", "Conteúdo da coleção B")
+        ingest_document("vpn", "VPN", "REDE_VPN", "Conteúdo da coleção B", PUBLIC)
         assert _ids_of("vpn") == [_cid("vpn", 0)]
     finally:
         store.vector_store().delete_collection()
@@ -108,5 +111,5 @@ def test_reingestao_migra_ids_no_formato_antigo(isolated_collection):
     isolated_collection.add_documents(
         [Document(page_content="versão antiga", metadata={"doc_id": "legado"})], ids=["legado:0"]
     )
-    ingest_document("legado", "Legado", "OUTROS", "versão nova")
+    ingest_document("legado", "Legado", "OUTROS", "versão nova", PUBLIC)
     assert _ids_of("legado") == [_cid("legado", 0)]

@@ -1,7 +1,9 @@
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from pydantic.alias_generators import to_camel
+
+from app.rag.visibility import Visibility, parse_visibility
 
 Category = Literal["REDE_VPN", "ACESSO_SENHA", "EMAIL", "HARDWARE", "SOFTWARE", "OUTROS"]
 Priority = Literal["BAIXA", "MEDIA", "ALTA", "CRITICA"]
@@ -59,6 +61,16 @@ class KbDocument(CamelModel):
     title: str
     category: Category
     content: str
+    visibility: str  # PUBLICO | INTERNO | EQUIPE (spec 002, RF-14 / C6)
+    teams: list[str] | None = None  # obrigatório só para EQUIPE
+
+    @model_validator(mode="after")
+    def _check_visibility(self):
+        parse_visibility(self.visibility, self.teams)  # ValueError -> 422
+        return self
+
+    def parsed_visibility(self) -> Visibility:
+        return parse_visibility(self.visibility, self.teams)
 
 
 # ---------- Saídas estruturadas do LLM ----------
