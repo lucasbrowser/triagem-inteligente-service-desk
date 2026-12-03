@@ -224,7 +224,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
   - Feito quando: `ReviewRequest` não tem `reviewerId`; `ReviewCommitter` é `@Transactional` e separado
     do serviço; o 409 e o 502 atuais se mantêm.
 
-- [ ] **T18 — feat(audit): trilha do chamado para o supervisor (RF-13)** [P]
+- [x] **T18 — feat(audit): trilha do chamado para o supervisor (RF-13)** [P]
   - Depende de: T16, T15.
   - Teste primeiro: `AuditControllerTest`:
     - supervisor recebe a trilha em ordem cronológica;
