@@ -201,7 +201,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
   - Feito quando: `TicketAccessPolicy.canView` é a única regra usada por GET e pela listagem, e
     `CustomerTicketResponse` existe.
 
-- [ ] **T16 — feat(audit): registro de abertura e triagem (RF-12)** [P]
+- [x] **T16 — feat(audit): registro de abertura e triagem (RF-12)** [P]
   - Depende de: T14.
   - Teste primeiro: `AuditOnCreateAndTriageTest`:
     - `create` grava `TICKET_CREATED` com o ator do token;

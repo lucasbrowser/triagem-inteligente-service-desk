@@ -29,13 +29,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** Spec 002 — RF-07, RF-08, RF-09, D1, D4; CA-06, CA-07, CA-08, CA-09. */
 @WebMvcTest(TicketController.class)
-@Import({SecurityTestSupport.class, TicketService.class})
+@Import({SecurityTestSupport.class, TicketService.class, TicketWrites.class})
 class TicketReadTest {
 
     @Autowired MockMvc mvc;
     @MockBean TicketRepository repository;
     @MockBean TicketPublisher publisher;
     @MockBean AiClient ai;
+    @MockBean com.example.triagem.audit.AuditEventRepository auditRepository;
 
     final Map<String, Ticket> db = new java.util.LinkedHashMap<>();
 

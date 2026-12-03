@@ -1,6 +1,8 @@
 package com.example.triagem.ticket;
 
 import com.example.triagem.ai.AiClient;
+import com.example.triagem.audit.AuditEvent;
+import com.example.triagem.audit.AuditEventType;
 import com.example.triagem.messaging.Events.AccessContext;
 import com.example.triagem.messaging.Events.TicketCreatedEvent;
 import com.example.triagem.security.CurrentUser;
@@ -25,16 +27,19 @@ public class TicketService {
     private final TicketRepository repository;
     private final TicketPublisher publisher;
     private final AiClient ai;
+    private final TicketWrites writes;
 
-    public TicketService(TicketRepository repository, TicketPublisher publisher, AiClient ai) {
+    public TicketService(TicketRepository repository, TicketPublisher publisher, AiClient ai, TicketWrites writes) {
         this.repository = repository;
         this.publisher = publisher;
         this.ai = ai;
+        this.writes = writes;
     }
 
     /**
      * Não é @Transactional de propósito: o save() confirma antes da publicação, então a resposta da IA
      * nunca chega antes de o chamado existir. Em produção, use o padrão Outbox para atomicidade.
+     * O chamado e o registro {@code TICKET_CREATED} vão juntos ({@link TicketWrites}, spec 002 RF-12).
      */
     public Ticket create(CreateTicketRequest req, CurrentUser user) {
         Instant now = Instant.now();
@@ -53,7 +58,7 @@ public class TicketService {
         t.setStatus(TicketStatus.TRIAGING);
         t.setCreatedAt(now);
         t.setUpdatedAt(now);
-        repository.save(t);
+        writes.saveWithAudit(t, AuditEvent.byUser(t.getId(), AuditEventType.TICKET_CREATED, user, false));
 
         publisher.publishCreated(new TicketCreatedEvent(
                 t.getId(), t.getSubject(), t.getBody(), t.getChannel(), t.getCustomerId(), now,
@@ -102,6 +107,11 @@ public class TicketService {
         t.setConfidence(e.confidence());
         t.setSources(e.sources());
         t.setUpdatedAt(Instant.now());
+        // Mesma transação da mudança de status (plano §2.8).
+        writes.record(AuditEvent.bySystem(t.getId(), AuditEventType.TRIAGED));
+        if (t.getStatus() == TicketStatus.ESCALATED) {
+            writes.record(AuditEvent.bySystem(t.getId(), AuditEventType.ESCALATED_AUTO));
+        }
     }
 
     public Ticket review(String id, ReviewRequest req) {

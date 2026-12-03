@@ -26,13 +26,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** Spec 002 — RF-03, RF-06, C1, C2, CA-05: o solicitante e o contexto de acesso vêm do token. */
 @WebMvcTest(TicketController.class)
-@Import({SecurityTestSupport.class, TicketService.class})
+@Import({SecurityTestSupport.class, TicketService.class, TicketWrites.class})
 class TicketCreateTest {
 
     @Autowired MockMvc mvc;
     @MockBean TicketRepository repository;
     @MockBean TicketPublisher publisher;
     @MockBean AiClient ai;
+    @MockBean com.example.triagem.audit.AuditEventRepository auditRepository;
 
     @BeforeEach
     void setUp() {
