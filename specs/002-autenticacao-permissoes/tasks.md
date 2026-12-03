@@ -88,7 +88,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
   - Feito quando: as duas suítes passam; a avaliação (`run_retrieval_eval`) chama `search` com
     `access_tags` explícito, mesmo que só passe a ter `--scope` na T10.
 
-- [ ] **T07 — feat(graph): contexto de acesso do evento até a busca (RF-17, C1)**
+- [x] **T07 — feat(graph): contexto de acesso do evento até a busca (RF-17, C1)**
   - Depende de: T03, T06.
   - Teste primeiro:
     - `tests/test_contracts.py` lê `contracts/ticket-created.json` (arquivo novo, com `accessContext`)

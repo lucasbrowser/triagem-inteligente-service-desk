@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from pydantic.alias_generators import to_camel
@@ -24,6 +24,10 @@ class TicketCreated(CamelModel):
     channel: str | None = None
     customer_id: str | None = None
     created_at: str | None = None
+    # Contexto de acesso do solicitante, derivado do token no backend (spec 002, C1/RF-17).
+    # Tipo livre DE PROPÓSITO: um contexto inválido não pode invalidar a mensagem (e mandá-la para a
+    # DLQ); app.auth.access.allowed_tags o reduz ao nível mais restrito.
+    access_context: Any = None
 
 
 class Source(CamelModel):
