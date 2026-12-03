@@ -1,6 +1,6 @@
 package com.example.triagem.security;
 
-import com.example.triagem.support.JwtTestConfig;
+import com.example.triagem.support.SecurityTestSupport;
 import com.example.triagem.support.TestJwts;
 import com.example.triagem.ticket.TicketController;
 import com.example.triagem.ticket.TicketService;
@@ -34,7 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * de produção sobre um par RSA local.
  */
 @WebMvcTest(TicketController.class)
-@Import({SecurityConfig.class, RestAuthHandlers.class, JwtTestConfig.class})
+@Import(SecurityTestSupport.class)
 @ExtendWith(OutputCaptureExtension.class)
 class JwtValidationTest {
 

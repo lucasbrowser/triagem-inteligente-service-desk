@@ -40,7 +40,9 @@ public class RestAuthHandlers implements AuthenticationEntryPoint, AccessDeniedH
     @Override
     public void handle(HttpServletRequest request, HttpServletResponse response, AccessDeniedException ex)
             throws IOException {
-        SECURITY.warn("access_denied user={} path={} reason=route", currentSubject(), request.getRequestURI());
+        Object reason = request.getAttribute(CurrentUserResolver.DENY_REASON);
+        SECURITY.warn("access_denied user={} path={} reason={}", currentSubject(), request.getRequestURI(),
+                reason != null ? reason : "route");
         write(response, HttpServletResponse.SC_FORBIDDEN, BODY_403);
     }
 

@@ -168,7 +168,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
     - o `application.yml` tem `triagem.security.*`;
     - `mvn -q verify` roda testes pela primeira vez neste projeto.
 
-- [ ] **T13 — feat(security): identidade derivada do token e `/api/me` (RF-01, RF-03)**
+- [x] **T13 — feat(security): identidade derivada do token e `/api/me` (RF-01, RF-03)**
   - Depende de: T12.
   - Teste primeiro: `CurrentUserResolverTest` e `MeControllerTest`:
     - `sub`, `preferred_username`, papel único e equipes reconhecidas;

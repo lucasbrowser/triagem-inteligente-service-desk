@@ -8,6 +8,7 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
@@ -25,7 +26,10 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain api(HttpSecurity http, RestAuthHandlers handlers) throws Exception {
+    SecurityFilterChain api(HttpSecurity http, RestAuthHandlers handlers, CurrentUserResolver users)
+            throws Exception {
+        JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
+        converter.setJwtGrantedAuthoritiesConverter(users::authorities);
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
@@ -36,12 +40,13 @@ public class SecurityConfig {
                         // despacho interno de erro (ex.: 404 de ResponseStatusException); /error chamado
                         // diretamente é um REQUEST comum e cai no denyAll abaixo
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers("/api/**").authenticated()
+                        // autenticado E com papel único válido (plano §2.2); papel/propriedade nos métodos
+                        .requestMatchers("/api/**").access(users.requireValidUser())
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(o -> o
                         .authenticationEntryPoint(handlers)
                         .accessDeniedHandler(handlers)
-                        .jwt(j -> {}))
+                        .jwt(j -> j.jwtAuthenticationConverter(converter)))
                 .exceptionHandling(e -> e
                         .authenticationEntryPoint(handlers)
                         .accessDeniedHandler(handlers));
