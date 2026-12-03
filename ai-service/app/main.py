@@ -2,9 +2,10 @@ import logging
 import threading
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from langgraph.types import Command
 
+from app.auth.service_token import require_service_token
 from app.config import check_runtime_secrets, settings
 from app.graph.builder import get_graph
 from app.rag.ingest import ingest_document
@@ -42,13 +43,18 @@ def health():
     return {"status": "ok"}
 
 
-@app.post("/v1/kb/ingest")
+@app.post("/v1/kb/ingest", dependencies=[Depends(require_service_token)])
 def kb_ingest(doc: KbDocument):
     chunks = ingest_document(doc.doc_id, doc.title, doc.category, doc.content, doc.parsed_visibility())
     return {"docId": doc.doc_id, "chunks": chunks}
 
 
-@app.post("/v1/tickets/{ticket_id}/review", response_model=ReviewResponse, response_model_by_alias=True)
+@app.post(
+    "/v1/tickets/{ticket_id}/review",
+    response_model=ReviewResponse,
+    response_model_by_alias=True,
+    dependencies=[Depends(require_service_token)],  # spec 002, RF-20
+)
 def review(ticket_id: str, req: ReviewRequest):
     """Retoma o grafo pausado em human_review com a decisão do atendente."""
     graph = get_graph()

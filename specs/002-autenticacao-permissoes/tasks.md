@@ -112,7 +112,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
   - Feito quando: `config.py` tem `app_env` e `service_token`; o `lifespan` valida; o `.env.example`
     documenta.
 
-- [ ] **T09 — feat(api): credencial de serviço nos endpoints internos (RF-20, C5, C6)**
+- [x] **T09 — feat(api): credencial de serviço nos endpoints internos (RF-20, C5, C6)**
   - Depende de: T08.
   - Teste primeiro: `tests/test_service_auth.py`:
     - `/v1/tickets/{id}/review` e `/v1/kb/ingest` sem cabeçalho, com token errado ou com o serviço sem

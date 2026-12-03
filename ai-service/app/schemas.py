@@ -1,6 +1,6 @@
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 from pydantic.alias_generators import to_camel
 
 from app.rag.visibility import Visibility, parse_visibility
@@ -51,7 +51,8 @@ class TicketTriaged(CamelModel):
 class ReviewRequest(CamelModel):
     action: Literal["approve", "edit", "reject"]
     text: str | None = None
-    reviewer_id: str | None = None
+    # Identidade do revisor: sempre preenchida pelo backend a partir do token (spec 002, C5/RF-11).
+    reviewer_id: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
 class ReviewResponse(CamelModel):

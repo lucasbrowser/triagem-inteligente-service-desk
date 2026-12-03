@@ -16,9 +16,5 @@ def _local_env(monkeypatch):
 
 @pytest.fixture
 def service_headers():
-    """Cabeçalhos de um chamador interno autenticado (endpoints /v1/*).
-
-    Até a T09 (credencial de serviço) os endpoints não exigem credencial; a T09 passa a enviar o
-    token de teste aqui.
-    """
-    return {}
+    """Cabeçalhos de um chamador interno autenticado (endpoints /v1/*, spec 002 RF-20)."""
+    return {"Authorization": f"Bearer {TEST_SERVICE_TOKEN}"}
