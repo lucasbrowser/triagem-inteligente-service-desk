@@ -41,7 +41,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
 
 ## Bloco B — ai-service
 
-- [ ] **T03 — feat(auth): política de tags de acesso (RF-15, RF-17)** [P]
+- [x] **T03 — feat(auth): política de tags de acesso (RF-15, RF-17)** [P]
   - Teste primeiro: `tests/test_access.py`. Tabela com:
     - contexto ausente, `{}`, tipo errado e papel desconhecido → `["public"]`;
     - CLIENTE → `["public"]`, mesmo com equipes;
