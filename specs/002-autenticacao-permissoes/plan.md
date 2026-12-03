@@ -463,7 +463,7 @@ As mensagens antigas que estiverem na fila são consumidas pelo Python novo como
 | `ai.service-token` | `${AI_SERVICE_TOKEN:}` | Vazio → a subida falha fora do perfil `local` |
 
 **compose:**
-- Serviço `keycloak`: `quay.io/keycloak/keycloak:26.0`, porta `8180:8080`, `start-dev --import-realm`,
+- Serviço `keycloak`: `quay.io/keycloak/keycloak:26.7.3`, porta `8180:8080`, `start-dev --import-realm`,
   volume `./keycloak:/opt/keycloak/data/import:ro`, *healthcheck* em `/health/ready` com
   `KC_HEALTH_ENABLED=true`.
 - `backend` passa a depender de `keycloak`.

@@ -27,7 +27,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
   - Feito quando: o script existe, foi executado contra a stack **atual** (sem segurança) e o número
     ficou registrado em `results.md` (rascunho, seção "Baseline").
 
-- [ ] **T02 — chore(infra): Keycloak no compose com o realm `triagem`**
+- [x] **T02 — chore(infra): Keycloak no compose com o realm `triagem`**
   - Atende: RF-01, RF-04, RF-05 (plano §2.1, §5).
   - Teste primeiro: `scripts/check-keycloak.sh`, que deve falhar antes da mudança. Ele obtém um token
     pelo `triagem-cli` para cada usuário de demonstração e confere `iss`, `aud` (`triagem-api`), o papel
