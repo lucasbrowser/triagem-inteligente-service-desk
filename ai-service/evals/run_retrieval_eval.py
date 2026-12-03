@@ -20,6 +20,9 @@ from pathlib import Path
 from evals.metrics import dedupe_by_doc, mean, p95, reciprocal_rank
 
 ALL_MODES = ("vector", "lexical", "hybrid", "hybrid_rerank")
+# Escopo de acesso da avaliação (spec 002): por padrão, todas as tags (supervisor de todas as equipes),
+# para que as métricas continuem comparáveis às da spec 001.
+STAFF_CONTEXT = {"role": "SUPERVISOR", "teams": ["infraestrutura", "aplicacoes", "acessos"]}
 DEFAULT_MODES = ("vector", "lexical", "hybrid")
 
 
@@ -111,7 +114,7 @@ def write_json(report: dict, path: Path) -> None:
 
 
 # ------------------------------------------------------------------ integração com o serviço
-def _build_search_fns(modes: list[str], k: int) -> dict[str, SearchFn]:
+def _build_search_fns(modes: list[str], k: int, access_tags: list[str]) -> dict[str, SearchFn]:
     from app.config import settings
     from app.rag import retriever
     from app.rag.lexical import lexical_search
@@ -125,16 +128,20 @@ def _build_search_fns(modes: list[str], k: int) -> dict[str, SearchFn]:
         )
 
     def vector(query, category):
-        return from_trace(*retriever.search_with_trace(query, category=category, k=k, mode="vector"))
+        return from_trace(*retriever.search_with_trace(query, category=category, k=k, access_tags=access_tags, mode="vector"))
 
     def hybrid(query, category):
-        return from_trace(*retriever.search_with_trace(query, category=category, k=k, mode="hybrid", rerank=False))
+        return from_trace(*retriever.search_with_trace(
+            query, category=category, k=k, access_tags=access_tags, mode="hybrid", rerank=False
+        ))
 
     def lexical(query, category):  # diagnóstico: só o ramo de termos
         start = time.perf_counter()
         qvec = embeddings().embed_query(query)
         embed_ms = (time.perf_counter() - start) * 1000
-        hits = lexical_search(query, qvec, retriever.build_filters(category), settings.retrieval_candidates)
+        hits = lexical_search(
+            query, qvec, retriever.build_filters(category), settings.retrieval_candidates, access_tags
+        )
         total_ms = (time.perf_counter() - start) * 1000
         return Outcome([h.metadata.get("doc_id", "") for h in hits][: k * 4], total_ms, embed_ms)
 
@@ -154,7 +161,13 @@ def _build_search_fns(modes: list[str], k: int) -> dict[str, SearchFn]:
             def hybrid_rerank(query, category):
                 return from_trace(
                     *retriever.search_with_trace(
-                        query, category=category, k=k, mode="hybrid", rerank=True, reranker=reranker
+                        query,
+                        category=category,
+                        k=k,
+                        access_tags=access_tags,
+                        mode="hybrid",
+                        rerank=True,
+                        reranker=reranker,
                     )
                 )
 
@@ -177,6 +190,7 @@ def main(argv: list[str] | None = None) -> int:
     if unknown:
         parser.error(f"modos desconhecidos: {sorted(unknown)}")
 
+    from app.auth.access import allowed_tags
     from app.config import settings
     from app.rag import store
     from app.rag.ingest import ingest_folder
@@ -187,7 +201,7 @@ def main(argv: list[str] | None = None) -> int:
     ingest_folder(args.kb)
 
     rows = [json.loads(line) for line in Path(args.dataset).read_text(encoding="utf-8").splitlines() if line.strip()]
-    report = evaluate(rows, _build_search_fns(modes, args.k), k=args.k, warmup=args.warmup)
+    report = evaluate(rows, _build_search_fns(modes, args.k, allowed_tags(STAFF_CONTEXT)), k=args.k, warmup=args.warmup)
     report["meta"].update(
         {
             "fake_llm": settings.fake_llm,

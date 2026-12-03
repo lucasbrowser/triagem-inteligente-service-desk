@@ -3,6 +3,7 @@ from typing import Literal
 from langgraph.types import interrupt
 
 from app import llm
+from app.auth.access import PUBLIC
 from app.config import settings
 from app.graph.state import TicketState
 from app.pii import mask_pii as _mask
@@ -22,7 +23,9 @@ def classify(s: TicketState):
 def retrieve(s: TicketState):
     # Na primeira tentativa filtra pela categoria; nas reescritas busca em toda a base.
     category = s.get("category") if s.get("attempts", 0) == 0 else None
-    docs = retriever.search(s.get("query") or s["masked_text"], category=category)
+    # Acesso (spec 002): tags definidas SÓ pelo worker a partir do evento; ausentes -> só público.
+    access_tags = s.get("access_tags") or [PUBLIC]
+    docs = retriever.search(s.get("query") or s["masked_text"], category=category, access_tags=access_tags)
     return {"docs": docs}
 
 

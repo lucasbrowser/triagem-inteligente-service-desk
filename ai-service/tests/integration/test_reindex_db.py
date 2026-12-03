@@ -42,7 +42,7 @@ def test_reindexa_base_antiga_e_e_idempotente(isolated_collection, kb_dir, capsy
 
     for _id, document in first:  # encontrável pelos dois ramos
         qvec = embeddings().embed_query(document)
-        assert _id in [h.id for h in lexical_search(document, qvec, {}, 10)]
+        assert _id in [h.id for h in lexical_search(document, qvec, {}, 10, ["public"])]
         assert isolated_collection.similarity_search_with_score_by_vector(qvec, k=1)[0][0].id == _id
 
     assert reindex.main([str(kb_dir)]) == 0

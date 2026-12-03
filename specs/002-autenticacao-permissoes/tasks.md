@@ -71,7 +71,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
     - nenhum documento contém PII.
   - Feito quando: os 19 documentos são `PUBLICO` e os 3 novos existem.
 
-- [ ] **T06 — feat(rag): filtro de acesso na consulta, nos dois ramos (RF-16, RF-19, RNF-03)**
+- [x] **T06 — feat(rag): filtro de acesso na consulta, nos dois ramos (RF-16, RF-19, RNF-03)**
   - Depende de: T03, T04.
   - Teste primeiro:
     - `tests/test_retriever.py`:

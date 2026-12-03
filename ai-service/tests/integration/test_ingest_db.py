@@ -43,7 +43,7 @@ def test_reingestao_menor_remove_trechos_orfaos(isolated_collection):  # CA-13
     # termo que só existia na versão antiga não é encontrado por nenhuma das buscas
     q = "ZEBRA-ANTIGA calibração manual"
     qvec = embeddings().embed_query(q)
-    assert lexical_search(q, qvec, {}, 10) == []
+    assert lexical_search(q, qvec, {}, 10, ["public"]) == []
     vec = isolated_collection.similarity_search_by_vector(qvec, k=10)
     assert all("ZEBRA-ANTIGA" not in d.page_content for d in vec)
 
