@@ -20,7 +20,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
 
 ## Bloco A — Fundação
 
-- [ ] **T01 — chore(bench): baseline de latência da API antes da segurança**
+- [x] **T01 — chore(bench): baseline de latência da API antes da segurança**
   - Atende: RNF-04, CA-29 (plano §7, "Desempenho").
   - Teste primeiro: não se aplica (é medição). O script `scripts/bench-api.sh` mede o p95 de
     `GET /api/tickets/{id}` com 200 requisições e aceita um cabeçalho `Authorization` opcional.
