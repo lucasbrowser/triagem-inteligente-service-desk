@@ -576,11 +576,21 @@ O README ganha uma seção "Autenticação" com:
 | **Python: vazamento ponta a ponta no grafo (integração `db`)** | Grafo completo em `FAKE_LLM` com chamado de cliente citando os três marcadores. Espiões em `llm.grade`, `llm.draft` e `llm.verify` capturam **tudo** o que foi enviado ao modelo. Os marcadores não aparecem em `docs`, `sources`, `draft`, `final_reply` nem nas chamadas ao modelo. O rascunho falso inclui o `snippet`, então o teste tem dentes (CA-15). | Postgres |
 | **Frontend** (Karma + ChromeHeadless em contêiner) | `authGuard` (redireciona com `returnUrl`), `roleGuard`, `authInterceptor` (anexa só em `/api`; 401 → login expirado; 403 → sem permissão), `LoginComponent` (mensagem expirada), lista e detalhe (ações escondidas para cliente; nenhuma requisição carrega `customerId` ou `reviewerId`, via `HttpTestingController`), métricas (CA-22, CA-23, CA-24). | Sim (Chromium no contêiner) |
 | **E2E (Fase 5)** | Stack com Keycloak e `FAKE_LLM`. Script `curl` com tokens do `triagem-cli`: matriz resumida, vazamento com chamado real de cliente, revisão por atendente com `reviewerId` forjado, auditoria, métricas, `grep` nos logs de todos os serviços por tokens, senhas e texto (CA-26, CA-27, CA-31). | Docker |
-| **Desempenho (Fase 5)** | Baseline **antes** (stack atual, sem segurança) e depois: p95 de `GET /api/tickets/{id}` com 200 requisições. Avaliação de recuperação com `--scope staff` (comparável à 001) e `--scope cliente` (CA-29, R9). | Docker |
+| **Desempenho (Fase 5)** | Baseline **antes** (stack atual, sem segurança) e depois: p95 de `GET /api/tickets/{id}` com 200 requisições. Avaliação de recuperação com `--scope cliente` (não regressão da 001) e `--scope staff` (informativo) (CA-29, R9). | Docker |
 
 A avaliação (`run_retrieval_eval`) ganha `--scope {staff,cliente}`, com padrão `staff`, que tem todas
-as tags e mantém as métricas comparáveis à 001. Ela também registra `leaks`: quantos documentos
-fora do escopo apareceram, e a meta é **0**.
+as tags. Ela também registra `leaks`: quantos documentos fora do escopo apareceram, e a meta é **0**
+nos dois escopos.
+
+**Não regressão da 001 (revisado na Fase 4, aprovado).** A medição é feita no escopo **`cliente`**,
+cujo conjunto elegível são os mesmos 19 documentos públicos da 001. Nas 48 consultas originais, as
+posições de cada modo têm de ser **idênticas** às de `evals/results/fake-run1.json` da 001. Isso
+implica a híbrida com hit@5 = 0,8125, que cumpre o ≥ 0,80 do CA-17 da 001.
+
+O escopo **`staff`** (22 documentos) é **informativo**. No modo simulado o vetor é ruído por hash, e os
+3 documentos novos entram como candidatos aleatórios e mudam a fusão até em consultas de outras
+categorias. A medição foi: híbrida com hit@5 de 0,708 nas 48 originais, e 11 consultas com posição
+diferente. Por isso o `staff` não serve como critério de não regressão no modo simulado.
 
 ## 8. Riscos (técnicos, além dos da spec) e mitigação
 

@@ -125,14 +125,19 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
   - Feito quando: a dependência `require_service_token` usa `hmac.compare_digest`, e
     `ReviewRequest.reviewer_id` é obrigatório.
 
-- [ ] **T10 — feat(evals): escopo de acesso e contagem de vazamentos na avaliação (CA-29, R9)** [P]
+- [x] **T10 — feat(evals): escopo de acesso e contagem de vazamentos na avaliação (CA-29, R9)** [P]
   - Depende de: T05, T06.
   - Teste primeiro: `tests/test_run_retrieval_eval.py`:
-    - `--scope staff` é o padrão e mantém o relatório da 001;
+    - `--scope staff` é o padrão;
     - `--scope cliente` gera o campo `leaks`, que deve ser 0 com o retriever simulado, e o JSON ganha
       `scope` e `leaks`;
     - `retrieval_dataset.jsonl` ganha consultas para os 3 documentos restritos.
-  - Feito quando: os testes passam, e os relatórios fake da 001 seguem reproduzíveis no escopo `staff`.
+  - Feito quando:
+    - os testes passam;
+    - a avaliação é determinística;
+    - `leaks = 0` nos dois escopos;
+    - no escopo **`cliente`**, as 48 consultas originais têm posições idênticas às da
+      `fake-run1.json` da 001 nos três modos (critério revisado na Fase 4, aprovado; plano §7).
 
 - [ ] **T11 — test(rag): vazamento ponta a ponta no grafo (CA-15, CA-16, RF-18)**
   - Depende de: T05, T07.
@@ -345,7 +350,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
 - [ ] **V3** — Logs de todos os serviços depois do E2E: busca por padrões de token (`eyJ`), `Bearer`,
   senhas de demonstração, marcadores e texto dos chamados (CA-26).
 - [ ] **V4** — Desempenho: p95 da API antes × depois (T01) e avaliação de recuperação
-  `--scope staff` e `--scope cliente` (CA-29, R9). Memória e tempo de subida do Keycloak (R7).
+  `--scope cliente` (não regressão da 001) e `--scope staff` (informativo) (CA-29, R9). Memória e tempo de subida do Keycloak (R7).
 - [ ] **V5** — Revisão do próprio diff: segredos, logs com dados sensíveis, endpoints sem proteção,
   quebras de contrato.
 - [ ] **V6** — Descrição do PR em arquivo e link de comparação.

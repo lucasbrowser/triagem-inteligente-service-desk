@@ -87,3 +87,48 @@ def test_json_e_qualidade_deterministica(tmp_path):
     for mode in RANKINGS:
         assert r1["modes"][mode]["quality"] == r2["modes"][mode]["quality"]
         assert r1["modes"][mode]["per_query"] == r2["modes"][mode]["per_query"]
+
+
+# ---------------------------------------------------------------- spec 002: escopo e vazamentos (CA-29, R9)
+from evals.run_retrieval_eval import forbidden_doc_ids, scope_tags  # noqa: E402
+
+
+def test_vazamentos_contados_por_modo():
+    fns = {m: Recorder(m) for m in RANKINGS}
+    report = evaluate(ROWS, fns, k=5, warmup=0, forbidden={"d9"})
+    assert report["modes"]["vector"]["leaks"] == 2  # "a" e "b" devolvem d9
+    assert report["modes"]["hybrid"]["leaks"] == 1  # só "b"
+    assert report["meta"]["forbidden_docs"] == 1
+
+
+def test_sem_documentos_proibidos_nao_ha_vazamento():
+    report, _ = _report()
+    assert all(r["leaks"] == 0 for r in report["modes"].values())
+
+
+def test_escopos():
+    assert scope_tags("cliente") == ["public"]
+    staff = scope_tags("staff")
+    assert {"public", "internal", "team:infraestrutura", "team:aplicacoes", "team:acessos"} == set(staff)
+    with pytest.raises(ValueError):
+        scope_tags("admin")
+
+
+def test_documentos_proibidos_vem_da_visibilidade_declarada(tmp_path):
+    (tmp_path / "EMAIL").mkdir()
+    docs = {
+        "pub": "---\nvisibility: PUBLICO\n---\n# A",
+        "int": "---\nvisibility: INTERNO\n---\n# B",
+        "eq": "---\nvisibility: EQUIPE\nteams: acessos\n---\n# C",
+    }
+    for name, content in docs.items():
+        (tmp_path / "EMAIL" / f"{name}.md").write_text(content, encoding="utf-8")
+    assert forbidden_doc_ids(str(tmp_path), ["public"]) == {"int", "eq"}
+    assert forbidden_doc_ids(str(tmp_path), ["internal", "public"]) == {"eq"}
+    assert forbidden_doc_ids(str(tmp_path), scope_tags("staff")) == set()
+
+
+def test_tabela_mostra_vazamentos():
+    fns = {m: Recorder(m) for m in RANKINGS}
+    table = format_table(evaluate(ROWS, fns, k=5, warmup=0, forbidden={"d9"}))
+    assert "vazamentos" in table
