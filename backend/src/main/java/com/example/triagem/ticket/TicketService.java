@@ -4,6 +4,7 @@ import com.example.triagem.ai.AiClient;
 import com.example.triagem.messaging.Events.AccessContext;
 import com.example.triagem.messaging.Events.TicketCreatedEvent;
 import com.example.triagem.security.CurrentUser;
+import com.example.triagem.security.Role;
 import com.example.triagem.messaging.Events.TicketTriagedEvent;
 import com.example.triagem.messaging.TicketPublisher;
 import com.example.triagem.ticket.TicketDtos.CreateTicketRequest;
@@ -60,15 +61,31 @@ public class TicketService {
         return t;
     }
 
-    public List<Ticket> list(TicketStatus status) {
-        return status == null
-                ? repository.findAllByOrderByCreatedAtDesc()
-                : repository.findByStatusOrderByCreatedAtDesc(status);
+    /** Só os chamados que o usuário pode ver (spec 002, RF-07/RF-09): mesma regra do {@link #get}. */
+    public List<Ticket> list(TicketStatus status, CurrentUser user) {
+        List<Ticket> base;
+        if (user.role() == Role.CLIENTE) {
+            base = repository.findByRequesterIdOrderByCreatedAtDesc(user.id());
+        } else if (status == null) {
+            base = repository.findAllByOrderByCreatedAtDesc();
+        } else {
+            base = repository.findByStatusOrderByCreatedAtDesc(status);
+        }
+        return base.stream()
+                .filter(t -> status == null || t.getStatus() == status)
+                .filter(t -> TicketAccessPolicy.canView(user, t))
+                .toList();
     }
 
-    public Ticket get(String id) {
+    /** Inexistente ou não visível: a mesma exceção (404 idêntico, D1). */
+    public Ticket get(String id, CurrentUser user) {
         return repository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "chamado não encontrado"));
+                .filter(t -> TicketAccessPolicy.canView(user, t))
+                .orElseThrow(TicketNotFoundException::new);
+    }
+
+    private Ticket get(String id) {
+        return repository.findById(id).orElseThrow(TicketNotFoundException::new);
     }
 
     @Transactional

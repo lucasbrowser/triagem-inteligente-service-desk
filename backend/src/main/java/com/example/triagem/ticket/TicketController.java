@@ -1,6 +1,8 @@
 package com.example.triagem.ticket;
 
 import com.example.triagem.security.CurrentUser;
+import com.example.triagem.security.Role;
+import com.example.triagem.ticket.TicketDtos.CustomerTicketResponse;
 import com.example.triagem.ticket.TicketDtos.CreateTicketRequest;
 import com.example.triagem.ticket.TicketDtos.ReviewRequest;
 import com.example.triagem.ticket.TicketDtos.TicketResponse;
@@ -34,13 +36,18 @@ public class TicketController {
     }
 
     @GetMapping
-    public List<TicketResponse> list(@RequestParam(required = false) TicketStatus status) {
-        return service.list(status).stream().map(TicketResponse::from).toList();
+    public List<Object> list(@RequestParam(required = false) TicketStatus status, CurrentUser user) {
+        return service.list(status, user).stream().map(t -> view(t, user)).toList();
     }
 
     @GetMapping("/{id}")
-    public TicketResponse get(@PathVariable String id) {
-        return TicketResponse.from(service.get(id));
+    public Object get(@PathVariable String id, CurrentUser user) {
+        return view(service.get(id, user), user);
+    }
+
+    /** Projeção escolhida pelo PAPEL do token, nunca por parâmetro da requisição (spec 002, D4). */
+    static Object view(Ticket t, CurrentUser user) {
+        return user.role() == Role.CLIENTE ? CustomerTicketResponse.from(t) : TicketResponse.from(t);
     }
 
     @PostMapping("/{id}/review")

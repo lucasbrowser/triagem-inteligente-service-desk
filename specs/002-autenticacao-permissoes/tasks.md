@@ -187,7 +187,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
   - Feito quando: `Ticket` tem as colunas novas (anuláveis); `CreateTicketRequest` não tem
     `customerId`; o arquivo `contracts/ticket-created.json` é o mesmo usado pelo Python na T07.
 
-- [ ] **T15 — feat(ticket): política de visibilidade, 404 e projeção por papel (RF-07, RF-08, RF-09, D1, D4)**
+- [x] **T15 — feat(ticket): política de visibilidade, 404 e projeção por papel (RF-07, RF-08, RF-09, D1, D4)**
   - Depende de: T14.
   - Teste primeiro:
     - `TicketAccessPolicyTest` (unitário puro): tabela do plano §2.4, incluindo legado sem

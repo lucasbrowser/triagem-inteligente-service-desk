@@ -8,4 +8,6 @@ public interface TicketRepository extends JpaRepository<Ticket, String> {
     List<Ticket> findAllByOrderByCreatedAtDesc();
 
     List<Ticket> findByStatusOrderByCreatedAtDesc(TicketStatus status);
+
+    List<Ticket> findByRequesterIdOrderByCreatedAtDesc(String requesterId);
 }
