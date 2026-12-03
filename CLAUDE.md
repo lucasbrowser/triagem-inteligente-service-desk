@@ -71,9 +71,29 @@ acentos na linha de comando chegam como Latin-1 e o backend responde 400.
    mudança de status) sem passar pela revisão humana. O mesmo vale para documentos da base.
 3. **PII mascarada antes do LLM.** Todo texto de chamado passa por `app/pii.py` antes de qualquer
    chamada a LLM ou embedding externo; o texto original nunca sai do estado interno.
-4. **Nenhum segredo em código ou logs.** Chaves só via variáveis de ambiente/`.env` (que não é
-   versionado). Não logar chaves, tokens, conteúdo de `.env` nem texto de chamado sem mascarar.
+4. **Nenhum segredo em código; nada sensível em logs.** Segredos (chaves de API, chaves de assinatura
+   de token, senhas, credenciais de cliente) chegam **só por variável de ambiente**/`.env` (que não é
+   versionado). Os únicos valores fixos no repositório são os de demonstração, marcados como tais, e eles
+   não servem fora do ambiente local. **Nunca logar** tokens (nem parciais), cabeçalhos `Authorization`,
+   senhas, PII, conteúdo de `.env` nem **texto de chamado**, mascarado ou não. Logs registram
+   identificadores, contagens, chaves de filtro e motivos de decisão, nunca valores sensíveis.
 5. **Toda feature tem testes, e o modo `FAKE_LLM` continua funcionando sem chave de API.** A suíte de
    testes roda offline e de forma determinística (sem rede, sem LLM real, sem Postgres quando possível).
 6. **Escopo é a spec.** Mudança fora do escopo exige atualizar a spec (e o plano) primeiro, com
    aprovação, antes do código.
+7. **Identidade vem do token, no servidor.** Quem é o usuário, seus papéis, sua equipe e o dono de um
+   chamado são derivados **no servidor**, a partir do token validado (assinatura, emissor, público e
+   validade). Campos enviados pelo cliente (corpo, query string, cabeçalhos próprios, como `reviewerId`
+   ou `customerId`) nunca definem identidade nem permissão. Quando chegam, são ignorados ou rejeitados.
+   Serviços internos recebem o contexto de permissão do serviço que autenticou o usuário, nunca do
+   texto do chamado.
+8. **Negar por padrão.** Todo endpoint exige autenticação, salvo exceção explícita e justificada na
+   spec (ex.: verificação de saúde). Toda regra de acesso é uma lista de permissões: o que não foi
+   concedido a um papel ou ao dono do recurso é negado. Na busca, a ausência de contexto de permissão
+   resulta no **nível mais restrito** (só conteúdo público), nunca em "sem filtro". Uma falha ao avaliar
+   uma permissão resulta em negação.
+9. **O LLM nunca decide permissões.** Autorização é código determinístico, fora do grafo de LLM.
+   Filtros de visibilidade são aplicados **na consulta** (filtro de metadados antes de qualquer
+   ranqueamento), nunca depois, e nunca a partir do texto do chamado ou da saída de um modelo. Conteúdo
+   que o solicitante não pode ver não entra no contexto do LLM. Assim, ele não aparece em fonte, em
+   trecho nem em resposta sugerida.
