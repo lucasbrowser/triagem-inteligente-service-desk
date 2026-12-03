@@ -1,3 +1,6 @@
+---
+visibility: PUBLICO
+---
 # Mensagem não chegou: quarentena e lixo eletrônico
 
 Mensagens externas suspeitas ficam retidas na quarentena do filtro antispam por até 15 dias.

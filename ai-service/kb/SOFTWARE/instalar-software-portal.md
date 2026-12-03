@@ -1,3 +1,6 @@
+---
+visibility: PUBLICO
+---
 # Instalar programas pelo Portal de Software
 
 Usuários não têm permissão de administrador. Programas homologados são instalados pelo Portal de Software.

@@ -1,3 +1,6 @@
+---
+visibility: PUBLICO
+---
 # Notebook não liga ou não carrega a bateria
 
 1. Conecte o carregador original e confira se a luz do conector acende.

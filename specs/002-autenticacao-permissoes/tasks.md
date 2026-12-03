@@ -61,7 +61,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
   - Feito quando: `app/rag/visibility.py` existe; `ingest.py` lê o *front matter* e remove esse bloco
     do conteúdo indexado; `KbDocument` tem `visibility` e `teams` (C6).
 
-- [ ] **T05 — feat(kb): níveis na base de exemplo e documentos restritos (Q3)**
+- [x] **T05 — feat(kb): níveis na base de exemplo e documentos restritos (Q3)**
   - Depende de: T04.
   - Teste primeiro: `tests/test_kb.py` passa a exigir:
     - *front matter* válido em todos os documentos;

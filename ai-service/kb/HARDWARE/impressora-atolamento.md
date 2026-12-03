@@ -1,3 +1,6 @@
+---
+visibility: PUBLICO
+---
 # Papel atolado e falhas de impressão na impressora
 
 Para atolamento de papel (código J-201 no visor) ou impressões manchadas:

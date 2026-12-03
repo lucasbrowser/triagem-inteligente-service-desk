@@ -1,3 +1,6 @@
+---
+visibility: PUBLICO
+---
 # Monitor sem sinal na estação de trabalho
 
 A mensagem "sem sinal" ou "no signal" indica que o monitor não recebe imagem.

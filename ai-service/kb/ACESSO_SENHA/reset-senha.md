@@ -1,3 +1,6 @@
+---
+visibility: PUBLICO
+---
 # Redefinição de senha e desbloqueio de conta
 
 Para redefinir a senha da conta corporativa:

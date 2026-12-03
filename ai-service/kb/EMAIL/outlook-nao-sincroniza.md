@@ -1,3 +1,6 @@
+---
+visibility: PUBLICO
+---
 # Outlook não sincroniza a caixa de entrada
 
 Se o Outlook não atualizar os e-mails:

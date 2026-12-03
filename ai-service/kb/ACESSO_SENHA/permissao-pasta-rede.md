@@ -1,3 +1,6 @@
+---
+visibility: PUBLICO
+---
 # Acesso negado a pasta de rede ou sistema
 
 A mensagem "acesso negado" ou "você não tem permissão" em uma pasta compartilhada (unidade P: ou S:) indica

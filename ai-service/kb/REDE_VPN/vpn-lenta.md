@@ -1,3 +1,6 @@
+---
+visibility: PUBLICO
+---
 # VPN conectada, mas lenta ou caindo
 
 Quando a VPN conecta, porém a navegação fica lenta ou a conexão cai a cada poucos minutos:

@@ -1,3 +1,6 @@
+---
+visibility: PUBLICO
+---
 # Caixa de correio cheia no Outlook
 
 Quando a caixa de correio ultrapassa a cota de 50 GB, o Outlook mostra o aviso "sua caixa de correio está
