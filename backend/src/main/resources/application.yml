@@ -18,6 +18,8 @@ spring:
 
 ai:
   base-url: ${AI_SERVICE_URL:http://localhost:8000}
+  # Credencial de serviço para /v1/* do ai-service (spec 002, RF-20). Só por variável de ambiente.
+  service-token: ${SERVICE_TOKEN:}
 
 # ---- Autenticação (spec 002) ----
 triagem:

@@ -209,7 +209,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
     - `AuditEventRepository` não expõe `delete` (verificado por reflexão).
   - Feito quando: `AuditEvent` (`@Immutable`), `AuditEventType` e `AuditEventRepository` existem.
 
-- [ ] **T17 — feat(review): revisão por papel, revisor do token e gravação atômica (RF-10, RF-11, RF-12, C4, C5)**
+- [x] **T17 — feat(review): revisão por papel, revisor do token e gravação atômica (RF-10, RF-11, RF-12, C4, C5)**
   - Depende de: T15, T16.
   - Teste primeiro: `ReviewTest`:
     - cliente → 403 e o chamado não muda (CA-10);

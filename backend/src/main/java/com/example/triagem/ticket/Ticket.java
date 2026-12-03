@@ -63,7 +63,9 @@ public class Ticket {
     @Column(columnDefinition = "text")
     private String finalReply;
 
+    /** {@code sub} do revisor, do token (spec 002, RF-11). Nos legados, o texto livre antigo. */
     private String reviewerId;
+    private String reviewerUsername;
     private Instant createdAt;
     private Instant updatedAt;
 }

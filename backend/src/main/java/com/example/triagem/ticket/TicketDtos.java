@@ -18,8 +18,7 @@ public final class TicketDtos {
 
     public record ReviewRequest(
             @NotBlank @Pattern(regexp = "approve|edit|reject") String action,
-            String text,
-            String reviewerId) {}
+            String text) {}  // C4: reviewerId removido; se enviado, é ignorado (o revisor vem do token)
 
     /**
      * Visão do CLIENTE (spec 002, RF-08, D4): sem sugestão, fontes, confiança, classificação nem revisor;
@@ -48,11 +47,12 @@ public final class TicketDtos {
         /** Visão da EQUIPE: solicitante pelo nome (legado: o campo antigo). */
         public static TicketResponse from(Ticket t) {
             String requester = t.getRequesterUsername() != null ? t.getRequesterUsername() : t.getCustomerId();
+            String reviewer = t.getReviewerUsername() != null ? t.getReviewerUsername() : t.getReviewerId();
             return new TicketResponse(
                     t.getId(), t.getSubject(), t.getBody(), requester, t.getChannel(),
                     t.getStatus(), t.getCategory(), t.getPriority(), t.getSentiment(),
                     t.getSuggestedReply(), t.getConfidence(), t.getSources(),
-                    t.getFinalReply(), t.getReviewerId(), t.getCreatedAt(), t.getUpdatedAt());
+                    t.getFinalReply(), reviewer, t.getCreatedAt(), t.getUpdatedAt());
         }
     }
 }

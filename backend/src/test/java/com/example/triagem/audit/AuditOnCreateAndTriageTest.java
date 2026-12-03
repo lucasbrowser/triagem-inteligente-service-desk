@@ -32,7 +32,7 @@ class AuditOnCreateAndTriageTest {
     TicketRepository tickets = mock(TicketRepository.class);
     AuditEventRepository audit = mock(AuditEventRepository.class);
     TicketService service = new TicketService(tickets, mock(TicketPublisher.class), mock(AiClient.class),
-            new TicketWrites(tickets, audit));
+            new TicketWrites(tickets, audit), new com.example.triagem.ticket.ReviewCommitter(tickets, audit));
 
     @BeforeEach
     void setUp() {

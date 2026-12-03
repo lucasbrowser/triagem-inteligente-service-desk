@@ -8,6 +8,7 @@ import com.example.triagem.ticket.TicketDtos.ReviewRequest;
 import com.example.triagem.ticket.TicketDtos.TicketResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -50,8 +51,10 @@ public class TicketController {
         return user.role() == Role.CLIENTE ? CustomerTicketResponse.from(t) : TicketResponse.from(t);
     }
 
+    /** Só a equipe revisa (RF-10); o revisor vem do token, e um {@code reviewerId} no corpo é ignorado (C4). */
     @PostMapping("/{id}/review")
-    public TicketResponse review(@PathVariable String id, @Valid @RequestBody ReviewRequest req) {
-        return TicketResponse.from(service.review(id, req));
+    @PreAuthorize("hasAnyRole('ATENDENTE','SUPERVISOR')")
+    public TicketResponse review(@PathVariable String id, @Valid @RequestBody ReviewRequest req, CurrentUser user) {
+        return TicketResponse.from(service.review(id, req, user));
     }
 }

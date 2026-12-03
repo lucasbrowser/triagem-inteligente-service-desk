@@ -11,6 +11,7 @@ import com.example.triagem.messaging.Events.TicketTriagedEvent;
 import com.example.triagem.messaging.TicketPublisher;
 import com.example.triagem.ticket.TicketDtos.CreateTicketRequest;
 import com.example.triagem.ticket.TicketDtos.ReviewRequest;
+import com.example.triagem.ai.AiClient.ReviewCall;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,12 +29,15 @@ public class TicketService {
     private final TicketPublisher publisher;
     private final AiClient ai;
     private final TicketWrites writes;
+    private final ReviewCommitter reviews;
 
-    public TicketService(TicketRepository repository, TicketPublisher publisher, AiClient ai, TicketWrites writes) {
+    public TicketService(TicketRepository repository, TicketPublisher publisher, AiClient ai, TicketWrites writes,
+                         ReviewCommitter reviews) {
         this.repository = repository;
         this.publisher = publisher;
         this.ai = ai;
         this.writes = writes;
+        this.reviews = reviews;
     }
 
     /**
@@ -89,10 +93,6 @@ public class TicketService {
                 .orElseThrow(TicketNotFoundException::new);
     }
 
-    private Ticket get(String id) {
-        return repository.findById(id).orElseThrow(TicketNotFoundException::new);
-    }
-
     @Transactional
     public void applyTriage(TicketTriagedEvent e) {
         Ticket t = repository.findById(e.ticketId()).orElse(null);
@@ -114,22 +114,23 @@ public class TicketService {
         }
     }
 
-    public Ticket review(String id, ReviewRequest req) {
-        Ticket t = get(id);
+    /**
+     * O papel (ATENDENTE/SUPERVISOR) já foi exigido no controller; aqui vale a visibilidade (404, D1). O
+     * revisor é SEMPRE o usuário do token (RF-11). O Python é chamado fora da transação; status e
+     * auditoria são gravados juntos pelo {@link ReviewCommitter} (plano §2.8).
+     */
+    public Ticket review(String id, ReviewRequest req, CurrentUser reviewer) {
+        Ticket t = get(id, reviewer);
         if (t.getStatus() != TicketStatus.AWAITING_REVIEW) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "chamado não está aguardando revisão");
         }
         AiClient.ReviewResult result;
         try {
-            result = ai.review(id, req);
+            result = ai.review(id, new ReviewCall(req.action(), req.text(), reviewer.id()));
         } catch (RestClientResponseException ex) {
             HttpStatus status = ex.getStatusCode().value() == 409 ? HttpStatus.CONFLICT : HttpStatus.BAD_GATEWAY;
             throw new ResponseStatusException(status, "falha ao retomar a triagem: " + ex.getStatusText());
         }
-        t.setStatus(TicketStatus.valueOf(result.status()));
-        t.setFinalReply(result.finalReply());
-        t.setReviewerId(req.reviewerId());
-        t.setUpdatedAt(Instant.now());
-        return repository.save(t);
+        return reviews.commit(t, req.action(), result, reviewer);
     }
 }
