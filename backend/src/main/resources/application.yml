@@ -18,3 +18,18 @@ spring:
 
 ai:
   base-url: ${AI_SERVICE_URL:http://localhost:8000}
+
+# ---- Autenticação (spec 002) ----
+triagem:
+  security:
+    # Emissor esperado (iss). O Keycloak local emite sempre com este valor (KC_HOSTNAME).
+    issuer: ${OIDC_ISSUER:http://localhost:8180/realms/triagem}
+    # Chaves públicas (JWKS). No compose, pela rede interna: http://keycloak:8080/realms/triagem/...
+    jwk-set-uri: ${OIDC_JWK_SET_URI:http://localhost:8180/realms/triagem/protocol/openid-connect/certs}
+    audience: ${OIDC_AUDIENCE:triagem-api}
+    teams: ${TRIAGEM_TEAMS:infraestrutura,aplicacoes,acessos}
+
+logging:
+  level:
+    # NUNCA DEBUG/TRACE: nesses níveis o Spring Security registra cabeçalhos e tokens (plano PR3).
+    org.springframework.security: INFO

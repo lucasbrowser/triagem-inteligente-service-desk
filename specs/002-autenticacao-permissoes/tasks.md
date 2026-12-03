@@ -153,7 +153,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
 
 ## Bloco C — backend
 
-- [ ] **T12 — feat(security): resource server com negar por padrão e validação de JWT (RF-02, RNF-01)**
+- [x] **T12 — feat(security): resource server com negar por padrão e validação de JWT (RF-02, RNF-01)**
   - Teste primeiro: `JwtValidationTest` e `SecurityDefaultsTest`:
     - decoder real com os validadores do plano §2.3, sobre um par RSA gerado no teste;
     - token expirado, com assinatura adulterada, `iss` errado ou `aud` errado, e requisição sem token
