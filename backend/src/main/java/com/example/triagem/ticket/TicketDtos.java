@@ -9,10 +9,10 @@ import java.util.List;
 public final class TicketDtos {
     private TicketDtos() {}
 
+    /** Sem campo de dono: o solicitante é a identidade do token (spec 002, C2, D2). */
     public record CreateTicketRequest(
             @NotBlank String subject,
             @NotBlank String body,
-            String customerId,
             String channel) {}
 
     public record ReviewRequest(

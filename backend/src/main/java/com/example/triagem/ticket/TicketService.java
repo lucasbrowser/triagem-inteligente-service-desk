@@ -1,7 +1,9 @@
 package com.example.triagem.ticket;
 
 import com.example.triagem.ai.AiClient;
+import com.example.triagem.messaging.Events.AccessContext;
 import com.example.triagem.messaging.Events.TicketCreatedEvent;
+import com.example.triagem.security.CurrentUser;
 import com.example.triagem.messaging.Events.TicketTriagedEvent;
 import com.example.triagem.messaging.TicketPublisher;
 import com.example.triagem.ticket.TicketDtos.CreateTicketRequest;
@@ -33,13 +35,19 @@ public class TicketService {
      * Não é @Transactional de propósito: o save() confirma antes da publicação, então a resposta da IA
      * nunca chega antes de o chamado existir. Em produção, use o padrão Outbox para atomicidade.
      */
-    public Ticket create(CreateTicketRequest req) {
+    public Ticket create(CreateTicketRequest req, CurrentUser user) {
         Instant now = Instant.now();
         Ticket t = new Ticket();
         t.setId("T-" + UUID.randomUUID().toString().substring(0, 8));
         t.setSubject(req.subject());
         t.setBody(req.body());
-        t.setCustomerId(req.customerId());
+        // Identidade e contexto de acesso SÓ do token (spec 002, RF-03/RF-06, D5).
+        List<String> teams = user.teams().stream().sorted().toList();
+        t.setRequesterId(user.id());
+        t.setRequesterUsername(user.username());
+        t.setRequesterRole(user.role().name());
+        t.setAccessTeams(teams);
+        t.setCustomerId(user.id());
         t.setChannel(req.channel() != null ? req.channel() : "portal");
         t.setStatus(TicketStatus.TRIAGING);
         t.setCreatedAt(now);
@@ -47,7 +55,8 @@ public class TicketService {
         repository.save(t);
 
         publisher.publishCreated(new TicketCreatedEvent(
-                t.getId(), t.getSubject(), t.getBody(), t.getChannel(), t.getCustomerId(), now));
+                t.getId(), t.getSubject(), t.getBody(), t.getChannel(), t.getCustomerId(), now,
+                new AccessContext(user.role().name(), teams)));
         return t;
     }
 

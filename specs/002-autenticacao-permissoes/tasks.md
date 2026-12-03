@@ -177,7 +177,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
     - `/api/me` devolve `{id, username, role, teams}`.
   - Feito quando: `CurrentUser`, `Role`, `CurrentUserResolver` e `MeController` existem.
 
-- [ ] **T14 — feat(ticket): solicitante e contexto de acesso na abertura (RF-06, C1, C2)**
+- [x] **T14 — feat(ticket): solicitante e contexto de acesso na abertura (RF-06, C1, C2)**
   - Depende de: T13.
   - Teste primeiro:
     - `TicketServiceCreateTest`: com `customerId` forjado no corpo, o solicitante é o do token

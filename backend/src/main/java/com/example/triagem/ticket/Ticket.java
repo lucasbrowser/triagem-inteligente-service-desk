@@ -29,8 +29,20 @@ public class Ticket {
     @Column(columnDefinition = "text")
     private String body;
 
+    /** Mantido por compatibilidade; nos chamados novos é igual a {@link #requesterId}. */
     private String customerId;
     private String channel;
+
+    // ---- Contexto de acesso, fixado na abertura a partir do token (spec 002, RF-06, D5) ----
+    // Chamados anteriores à 002 têm estes campos nulos (legado: só a equipe os vê).
+    private String requesterId;
+    private String requesterUsername;
+    private String requesterRole;
+
+    /** Equipes do solicitante (vazio para cliente). */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    private List<String> accessTeams;
 
     @Enumerated(EnumType.STRING)
     private TicketStatus status;

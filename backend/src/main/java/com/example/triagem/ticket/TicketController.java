@@ -1,5 +1,6 @@
 package com.example.triagem.ticket;
 
+import com.example.triagem.security.CurrentUser;
 import com.example.triagem.ticket.TicketDtos.CreateTicketRequest;
 import com.example.triagem.ticket.TicketDtos.ReviewRequest;
 import com.example.triagem.ticket.TicketDtos.TicketResponse;
@@ -28,8 +29,8 @@ public class TicketController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public TicketResponse create(@Valid @RequestBody CreateTicketRequest req) {
-        return TicketResponse.from(service.create(req));
+    public TicketResponse create(@Valid @RequestBody CreateTicketRequest req, CurrentUser user) {
+        return TicketResponse.from(service.create(req, user));
     }
 
     @GetMapping
