@@ -232,7 +232,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
     - chamado inexistente → 404 (CA-13).
   - Feito quando: `GET /api/tickets/{id}/audit` existe.
 
-- [ ] **T19 — feat(metrics): métricas do supervisor (RF-24, Q4)** [P]
+- [x] **T19 — feat(metrics): métricas do supervisor (RF-24, Q4)** [P]
   - Depende de: T16.
   - Teste primeiro:
     - `MetricsCalculatorTest`: cenário do CA-25 (6 aprovados, 2 editados, 2 rejeitados, 3 escalonados
