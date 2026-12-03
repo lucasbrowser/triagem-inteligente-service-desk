@@ -139,7 +139,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
     - no escopo **`cliente`**, as 48 consultas originais têm posições idênticas às da
       `fake-run1.json` da 001 nos três modos (critério revisado na Fase 4, aprovado; plano §7).
 
-- [ ] **T11 — test(rag): vazamento ponta a ponta no grafo (CA-15, CA-16, RF-18)**
+- [x] **T11 — test(rag): vazamento ponta a ponta no grafo (CA-15, CA-16, RF-18)**
   - Depende de: T05, T07.
   - Teste primeiro (é a própria tarefa): `tests/integration/test_leak_graph_db.py` (`db`):
     - grafo completo em `FAKE_LLM`, com coleção isolada contendo os documentos marcados;
