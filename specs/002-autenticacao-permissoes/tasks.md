@@ -242,7 +242,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
       cliente → 403.
   - Feito quando: `MetricsCalculator` (puro) e `MetricsController` existem.
 
-- [ ] **T20 — test(backend): matriz de autorização completa (RNF-08, CA-28)**
+- [x] **T20 — test(backend): matriz de autorização completa (RNF-08, CA-28)**
   - Depende de: T13 a T19.
   - Teste primeiro (é a própria tarefa): `AuthorizationMatrixTest`, parametrizado com todos os
     endpoints × {anônimo, cliente dono, cliente não dono, atendente cobrindo, atendente não cobrindo,
