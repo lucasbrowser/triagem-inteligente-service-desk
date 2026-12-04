@@ -347,7 +347,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
 ## Bloco F — Fase 5 (verificação, depois de todas as tarefas acima)
 
 - [ ] **V1** — `results.md`: rastreabilidade RF/RNF/CA → teste ou evidência.
-- [ ] **V2** — E2E de vazamento na stack real: um cliente cita os marcadores e nenhum documento
+- [x] **V2** — E2E de vazamento na stack real: um cliente cita os marcadores e nenhum documento
   restrito aparece em fonte, trecho ou resposta sugerida. Um atendente de `infraestrutura` recebe o
   seu documento e não o da equipe `acessos`.
 - [ ] **V3** — Logs de todos os serviços depois do E2E: busca por padrões de token (`eyJ`), `Bearer`,
