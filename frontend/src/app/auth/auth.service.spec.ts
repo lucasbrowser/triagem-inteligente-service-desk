@@ -45,6 +45,26 @@ describe('AuthService', () => {
     expect(auth.takeReturnUrl()).toBe('/'); // consumido uma vez só
   });
 
+  it('state volta codificado do provedor: decodifica e só então valida', async () => {
+    oauth.hasValidAccessToken.and.returnValue(true);
+    const cases: [string, string][] = [
+      ['%2Fmetricas', '/metricas'],
+      ['%2Ftickets%2FT-1', '/tickets/T-1'],
+      ['%2F%2Fmal.example', '/'],
+      ['https%3A%2F%2Fmal.example', '/'],
+      ['%E0%A4%A', '/'], // codificação inválida
+    ];
+    for (const [state, expected] of cases) {
+      (oauth as { state?: string }).state = state;
+      const done = auth.init();
+      await Promise.resolve();
+      await Promise.resolve();
+      http.expectOne('/api/me').flush({ id: 's', username: 'u', role: 'SUPERVISOR', teams: [] });
+      await done;
+      expect(auth.takeReturnUrl()).withContext(state).toBe(expected);
+    }
+  });
+
   it('sem sessão, não chama /api/me nem renova', async () => {
     oauth.hasValidAccessToken.and.returnValue(false);
     await auth.init();

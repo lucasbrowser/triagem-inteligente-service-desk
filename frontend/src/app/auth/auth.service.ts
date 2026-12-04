@@ -20,6 +20,15 @@ export function safeReturnUrl(url: string | null | undefined): string {
   return url;
 }
 
+function decodeState(state: string | null | undefined): string | null {
+  if (!state) return null;
+  try {
+    return decodeURIComponent(state);
+  } catch {
+    return null; // codificação inválida: volta para "/"
+  }
+}
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private oauth = inject(OAuthService);
@@ -34,7 +43,9 @@ export class AuthService {
     await this.oauth.loadDiscoveryDocumentAndTryLogin();
     if (!this.oauth.hasValidAccessToken()) return;
     this.oauth.setupAutomaticSilentRefresh();
-    this.returnUrl = safeReturnUrl(this.oauth.state);
+    // No fluxo de código, a biblioteca devolve o state do usuário ainda codificado (ex.: %2Fmetricas):
+    // decodifica ANTES de validar, para que %2F%2Fhost também seja recusado.
+    this.returnUrl = safeReturnUrl(decodeState(this.oauth.state));
     try {
       await firstValueFrom(this.me());
     } catch {
