@@ -346,7 +346,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
 
 ## Bloco F — Fase 5 (verificação, depois de todas as tarefas acima)
 
-- [ ] **V1** — `results.md`: rastreabilidade RF/RNF/CA → teste ou evidência.
+- [x] **V1** — `results.md`: rastreabilidade RF/RNF/CA → teste ou evidência.
 - [x] **V2** — E2E de vazamento na stack real: um cliente cita os marcadores e nenhum documento
   restrito aparece em fonte, trecho ou resposta sugerida. Um atendente de `infraestrutura` recebe o
   seu documento e não o da equipe `acessos`.
@@ -354,7 +354,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
   senhas de demonstração, marcadores e texto dos chamados (CA-26).
 - [x] **V4** — Desempenho: p95 da API antes × depois (T01) e avaliação de recuperação
   `--scope cliente` (não regressão da 001) e `--scope staff` (informativo) (CA-29, R9). Memória e tempo de subida do Keycloak (R7).
-- [ ] **V5** — Revisão do próprio diff: segredos, logs com dados sensíveis, endpoints sem proteção,
+- [x] **V5** — Revisão do próprio diff: segredos, logs com dados sensíveis, endpoints sem proteção,
   quebras de contrato.
 - [ ] **V6** — Descrição do PR em arquivo e link de comparação.
 
