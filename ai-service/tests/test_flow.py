@@ -70,3 +70,23 @@ def test_sem_documentos_reescreve_e_escala(monkeypatch):
 def test_roteamento_por_confianca():
     assert nodes.route_after_verify({"confidence": 0.9}) == "human_review"
     assert nodes.route_after_verify({"confidence": 0.5}) == "escalate"
+
+
+def test_checkpoint_anterior_a_002_retoma_com_revisor_autenticado(monkeypatch, service_headers):  # CA-31
+    """Chamado pausado ANTES da implantação (estado sem access_tags nem revisor) é revisado depois dela."""
+    from fastapi.testclient import TestClient
+
+    from app import main
+
+    g = _run(monkeypatch, [DOC])  # entrada no formato antigo: sem access_tags
+    assert "access_tags" not in g.get_state(CFG).values
+    monkeypatch.setattr(main, "get_graph", lambda: g)
+
+    r = TestClient(main.app).post(
+        "/v1/tickets/T-1/review", json={"action": "approve", "reviewerId": "sub-atendente-carla"},
+        headers=service_headers,
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["status"] == "RESOLVED"
+    v = g.get_state(CFG).values
+    assert v["decision"]["reviewer_id"] == "sub-atendente-carla"

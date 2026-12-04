@@ -175,4 +175,22 @@ class ReviewTest {
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.error").value("erro interno"));
     }
+
+    @Test
+    void chamadoAnteriorAImplantacaoERevisadoComORevisorDoToken() throws Exception {  // CA-31
+        ticket.setRequesterId(null);       // legado: sem solicitante nem contexto de acesso
+        ticket.setRequesterUsername(null);
+        ticket.setRequesterRole(null);
+        ticket.setAccessTeams(null);
+        ticket.setCustomerId("texto-livre-antigo");
+        aiReturns("RESOLVED", SUGGESTED);
+        review(atendenteDiego(), "T-1", "{\"action\":\"approve\",\"reviewerId\":\"atendente\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.reviewerId").value("atendente.diego"));
+        ArgumentCaptor<ReviewCall> call = ArgumentCaptor.forClass(ReviewCall.class);
+        verify(ai).review(eq("T-1"), call.capture());
+        assertThat(call.getValue().reviewerId()).isEqualTo(DIEGO);
+        assertThat(ticket.getReviewerId()).isEqualTo(DIEGO);
+        assertThat(auditEvent().getActorUsername()).isEqualTo("atendente.diego");
+    }
 }
