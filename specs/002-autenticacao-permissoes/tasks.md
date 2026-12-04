@@ -250,7 +250,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
   - Feito quando: a matriz passa, e qualquer endpoint novo sem linha na matriz faz o teste falhar. A
     lista de endpoints vem do `RequestMappingHandlerMapping`.
 
-- [ ] **T21 — feat(config): segredos por ambiente e subida segura no backend (RNF-02, CA-30)** [P]
+- [x] **T21 — feat(config): segredos por ambiente e subida segura no backend (RNF-02, CA-30)** [P]
   - Depende de: T17.
   - Teste primeiro: `StartupSecretsValidatorTest`:
     - fora do perfil `local`, `ai.service-token` vazio ou `dev-…` → falha com mensagem sem o valor;

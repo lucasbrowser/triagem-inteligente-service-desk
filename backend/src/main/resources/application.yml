@@ -5,7 +5,8 @@ spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/triagem
     username: triagem
-    password: triagem
+    # Sem padrão: segredo só por variável de ambiente (o perfil local tem o de demonstração).
+    password: ${SPRING_DATASOURCE_PASSWORD:}
   jpa:
     open-in-view: false
     hibernate:
@@ -14,12 +15,13 @@ spring:
     host: localhost
     port: 5672
     username: guest
-    password: guest
+    password: ${SPRING_RABBITMQ_PASSWORD:}   # idem
 
 ai:
   base-url: ${AI_SERVICE_URL:http://localhost:8000}
-  # Credencial de serviço para /v1/* do ai-service (spec 002, RF-20). Só por variável de ambiente.
-  service-token: ${SERVICE_TOKEN:}
+  # Credencial de serviço para /v1/* do ai-service (spec 002, RF-20). Só por variável de ambiente;
+  # fora do perfil local, vazia ou "dev-..." impede a subida (StartupSecretsValidator).
+  service-token: ${AI_SERVICE_TOKEN:}
 
 # ---- Autenticação (spec 002) ----
 triagem:

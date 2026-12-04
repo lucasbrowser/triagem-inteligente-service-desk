@@ -1,0 +1,11 @@
+# Perfil LOCAL (desenvolvimento e docker compose). VALORES DE DEMONSTRAÇÃO: não servem fora daqui, e
+# o StartupSecretsValidator recusa a subida com eles em qualquer outro perfil (spec 002, RNF-02, CA-30).
+# Cada um continua sobrescrevível pela mesma variável de ambiente.
+spring:
+  datasource:
+    password: ${SPRING_DATASOURCE_PASSWORD:triagem}   # demonstração local
+  rabbitmq:
+    password: ${SPRING_RABBITMQ_PASSWORD:guest}       # demonstração local
+
+ai:
+  service-token: ${AI_SERVICE_TOKEN:dev-service-token-somente-local}   # demonstração local
