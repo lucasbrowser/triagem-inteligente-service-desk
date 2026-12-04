@@ -74,13 +74,17 @@ services:
       SPRING_PROFILES_ACTIVE: local
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/triagem
       SPRING_DATASOURCE_USERNAME: triagem
-      SPRING_DATASOURCE_PASSWORD: triagem
       SPRING_RABBITMQ_HOST: rabbitmq
       AI_SERVICE_URL: http://ai-service:8000
+      # Mesmo valor do ai-service (credencial entre serviços, spec 002 RF-20).
+      AI_SERVICE_TOKEN: ${SERVICE_TOKEN:-dev-service-token-somente-local}
+      # O emissor (iss) continua http://localhost:8180/realms/triagem; as chaves vêm pela rede interna.
+      OIDC_JWK_SET_URI: http://keycloak:8080/realms/triagem/protocol/openid-connect/certs
     ports: ["8080:8080"]
     depends_on:
       postgres: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
 
   frontend:
     build: ./frontend

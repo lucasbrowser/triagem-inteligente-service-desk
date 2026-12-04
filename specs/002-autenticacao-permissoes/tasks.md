@@ -264,7 +264,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
     - o `application.yml` não tem padrão para senha do banco, senha do RabbitMQ nem token de serviço;
     - a chave do token é `${AI_SERVICE_TOKEN:}`, como no plano §5.
 
-- [ ] **T22 — chore(compose): backend e IA com perfis, segredo de serviço e Keycloak**
+- [x] **T22 — chore(compose): backend e IA com perfis, segredo de serviço e Keycloak**
   - Depende de: T02, T09, T21.
   - Teste primeiro: `scripts/e2e-auth.sh` (falha antes): com a stack de pé, faz login pelo
     `triagem-cli`, cria um chamado como cliente, espera `AWAITING_REVIEW`, revisa como atendente e lê
