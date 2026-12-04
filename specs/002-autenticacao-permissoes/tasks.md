@@ -331,7 +331,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
 
 ## Bloco E — documentação
 
-- [ ] **T29 — docs: README, CLAUDE.md e .env.example (autenticação, usuários de teste e token local)**
+- [x] **T29 — docs: README, CLAUDE.md e .env.example (autenticação, usuários de teste e token local)**
   - Depende de: T22, T27.
   - Teste primeiro: não se aplica. A verificação é executar os comandos documentados numa stack limpa.
   - Feito quando:

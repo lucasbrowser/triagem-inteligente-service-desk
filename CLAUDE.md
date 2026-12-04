@@ -14,32 +14,51 @@ escalonamento. O resultado volta em `ticket.triaged`. A decisão do atendente ch
 `POST /v1/tickets/{id}/review`, que retoma o grafo (checkpoint no Postgres, `thread_id = ticketId`).
 O Postgres (imagem `pgvector/pgvector:pg16`) guarda chamados, checkpoints do grafo e a base vetorial.
 
+**Identidade e permissão (spec 002):** o **Keycloak** (realm `triagem`, porta 8180) autentica; a tela usa
+código + PKCE (`angular-oauth2-oidc`, sessão em `sessionStorage`) e o backend é *resource server* JWT
+(papel único CLIENTE/ATENDENTE/SUPERVISOR e equipes derivados do token; `TicketAccessPolicy` decide quem vê
+cada chamado; 404 idêntico para não visível). Na abertura, o backend fixa o contexto de acesso do
+solicitante e o envia em `ticket.created` (`accessContext`); o Python o converte em `access_tags` e filtra a
+busca **na consulta**. Backend → Python em `/v1/*` usa o token de serviço (`SERVICE_TOKEN`/`AI_SERVICE_TOKEN`).
+Revisão, abertura e triagem gravam `audit_events`. Contratos compartilhados ficam em `contracts/`.
+
 ## Comandos
 
 ```bash
 # Stack completa (FAKE_LLM=true no .env roda sem chave de API)
 cp .env.example .env
 docker compose up --build
-docker compose exec ai-service python -m app.rag.ingest kb    # (re)indexar a base de conhecimento
+docker compose exec ai-service python -m app.rag.reindex kb   # (re)indexar a base (obrigatório após a 002)
+scripts/e2e-auth.sh                        # ponta a ponta com login (stack de pé, FAKE_LLM=true)
+# usuários de demonstração (senha demo-somente-local): cliente.ana, cliente.bruno, atendente.carla,
+# atendente.diego, supervisor.eva — token por curl via cliente triagem-cli (ver README, "Autenticação")
 
 # ai-service (Python 3.12) — testes não precisam de Postgres, RabbitMQ nem chave
 cd ai-service && pip install -r requirements-dev.txt && pytest
+cd ai-service && pytest -m db              # integração (vazamento, filtro de acesso): Postgres do compose
 cd ai-service && python -m evals.run_eval
 
-# backend (Java 21 / Maven)
+# backend (Java 21 / Maven) — testes sem Postgres, RabbitMQ nem Keycloak (JWT de teste)
 cd backend && mvn -q verify
-cd backend && mvn spring-boot:run          # requer: docker compose up -d postgres rabbitmq
+cd backend && mvn -q verify -Pit           # + Testcontainers (Postgres real; requer Docker)
+cd backend && mvn spring-boot:run -Dspring-boot.run.profiles=local   # requer: docker compose up -d postgres rabbitmq keycloak
 
 # frontend (Node 20+ / Angular 19)
 cd frontend && npm install && npx ng build
+cd frontend && npm test -- --watch=false --browsers=ChromeHeadlessCI
 cd frontend && npm start                   # proxy /api -> localhost:8080
 ```
 
-Sem Python/Node no host, rode em contêiner (Git Bash no Windows):
+Sem o perfil `local` (backend) ou com `APP_ENV` diferente de `local` (ai-service), a subida recusa segredos
+ausentes ou de demonstração; isso é intencional (princípio 4).
+
+Sem Python/Node no host, rode em contêiner (Git Bash no Windows). Os testes Python leem `contracts/` na raiz,
+por isso o comando monta o repositório inteiro:
 
 ```bash
-MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W)/ai-service:/src" -w /work python:3.12-slim \
-  sh -c "cp -r /src/. /work && pip install -q -r requirements-dev.txt && pytest"
+MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W):/src" -w /work python:3.12-slim \
+  sh -c "cp -r /src/ai-service /src/contracts /work/ && cd /work/ai-service \
+         && pip install -q -r requirements-dev.txt && pytest"
 MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W)/frontend:/src" -w /work node:20 \
   sh -c "cp -r /src/. /work && npm install && npx ng build"
 # testes do frontend (Karma + Jasmine, Chromium headless sem sandbox no contêiner)

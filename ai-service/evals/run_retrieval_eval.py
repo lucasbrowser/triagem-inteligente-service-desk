@@ -10,8 +10,9 @@ A base `kb/` é ingerida numa coleção isolada (eval_<coleção>), sem tocar na
 Métricas por documento (trechos do mesmo documento contam uma vez): hit@1/3/5, MRR@5 e latência
 (média/p95 total e sem o tempo de gerar o vetor da consulta — critério da D3).
 
-Escopo de acesso (spec 002): `--scope staff` (padrão: todas as tags, comparável à 001) ou `--scope
-cliente` (só público). `leaks` conta documentos devolvidos FORA do escopo — a meta é sempre 0.
+Escopo de acesso (spec 002): `--scope staff` (padrão: todas as tags) ou `--scope cliente` (só público; é o
+escopo que reproduz a 001 e mede a não regressão, plano §7). `leaks` conta documentos devolvidos FORA do
+escopo — a meta é sempre 0.
 """
 import argparse
 import json
