@@ -350,7 +350,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
 - [x] **V2** — E2E de vazamento na stack real: um cliente cita os marcadores e nenhum documento
   restrito aparece em fonte, trecho ou resposta sugerida. Um atendente de `infraestrutura` recebe o
   seu documento e não o da equipe `acessos`.
-- [ ] **V3** — Logs de todos os serviços depois do E2E: busca por padrões de token (`eyJ`), `Bearer`,
+- [x] **V3** — Logs de todos os serviços depois do E2E: busca por padrões de token (`eyJ`), `Bearer`,
   senhas de demonstração, marcadores e texto dos chamados (CA-26).
 - [ ] **V4** — Desempenho: p95 da API antes × depois (T01) e avaliação de recuperação
   `--scope cliente` (não regressão da 001) e `--scope staff` (informativo) (CA-29, R9). Memória e tempo de subida do Keycloak (R7).
