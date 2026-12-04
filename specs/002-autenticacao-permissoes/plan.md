@@ -3,7 +3,7 @@
 | Campo | Valor |
 |---|---|
 | Spec | [spec.md](spec.md) (aprovada v1) |
-| Status | **Aprovado (v1)** |
+| Status | **Aprovado (v1)**, com §7 revisto na T10 e §2.11/§5 revistos na T21 (senhas de serviço no CA-30) |
 | Tarefas | [tasks.md](tasks.md) |
 
 ## 1. Visão geral
@@ -370,8 +370,13 @@ A agregação em SQL fica como acompanhamento.
 | Serviço | Perfil | Segredos | Regra de subida |
 |---|---|---|---|
 | ai-service | `APP_ENV` (padrão **`production`**, porque o padrão seguro é o mais restrito) | `SERVICE_TOKEN` | Em `production`, recusa subir se `SERVICE_TOKEN` estiver vazio ou começar com `dev-`. O erro diz "SERVICE_TOKEN ausente ou de demonstração" e não mostra o valor. |
-| backend | `SPRING_PROFILES_ACTIVE` (sem `local` = produção) | `AI_SERVICE_TOKEN` (o mesmo valor), `SPRING_DATASOURCE_PASSWORD` | Um `StartupSecretsValidator` falha a subida fora do perfil `local` se o token estiver vazio ou começar com `dev-`. A senha do banco em `application.yml` passa a ser `${SPRING_DATASOURCE_PASSWORD:triagem}`, com comentário "padrão de demonstração local". |
+| backend | `SPRING_PROFILES_ACTIVE` (sem `local` = produção) | `AI_SERVICE_TOKEN` (o mesmo valor), `SPRING_DATASOURCE_PASSWORD`, `SPRING_RABBITMQ_PASSWORD` | Um `StartupSecretsValidator` falha a subida fora do perfil `local` se: o token estiver vazio ou começar com `dev-`; a senha do banco estiver vazia ou for `triagem`; a senha do RabbitMQ estiver vazia ou for `guest`. A mensagem cita só o nome da variável, nunca o valor. O `application.yml` **não tem padrão** para nenhum desses segredos; os valores de demonstração ficam só no `application-local.yml`, marcados como tal. |
 | keycloak | — | `KEYCLOAK_ADMIN_PASSWORD` | Lido do `.env`. Senhas dos usuários de demonstração no JSON do realm, marcadas. |
+
+Revisão da T21: o RNF-02 cita "senhas de serviço" e o CA-30, "segredos de demonstração ou sem segredos". A
+versão anterior validava só o token e deixava `triagem` como padrão da senha do banco no arquivo base, o
+que não cumpria o CA-30. Sem o perfil `local`, `mvn spring-boot:run` passa a exigir os segredos; o
+comando local documentado usa `-Dspring-boot.run.profiles=local`.
 
 O compose define `APP_ENV=local`, `SPRING_PROFILES_ACTIVE=local` e
 `SERVICE_TOKEN=${SERVICE_TOKEN:-dev-service-token-somente-local}`, usado pelos dois serviços. O
@@ -460,7 +465,12 @@ As mensagens antigas que estiverem na fila são consumidas pelo Python novo como
 | `triagem.security.jwk-set-uri` | `${OIDC_JWK_SET_URI:http://localhost:8180/realms/triagem/protocol/openid-connect/certs}` | JWKS. No compose: `http://keycloak:8080/...` |
 | `triagem.security.audience` | `triagem-api` | `aud` exigido |
 | `triagem.security.teams` | `infraestrutura,aplicacoes,acessos` | Equipes reconhecidas |
-| `ai.service-token` | `${AI_SERVICE_TOKEN:}` | Vazio → a subida falha fora do perfil `local` |
+| `ai.service-token` | `${AI_SERVICE_TOKEN:}` | Vazio ou `dev-…` → a subida falha fora do perfil `local` |
+| `spring.datasource.password` | `${SPRING_DATASOURCE_PASSWORD:}` | Vazio ou `triagem` → a subida falha fora do perfil `local` |
+| `spring.rabbitmq.password` | `${SPRING_RABBITMQ_PASSWORD:}` | Vazio ou `guest` → a subida falha fora do perfil `local` |
+
+`application-local.yml` (só demonstração): `triagem`, `guest` e `dev-service-token-somente-local`, cada
+um sobrescrevível pela mesma variável de ambiente.
 
 **compose:**
 - Serviço `keycloak`: `quay.io/keycloak/keycloak:26.7.3`, porta `8180:8080`, `start-dev --import-realm`,

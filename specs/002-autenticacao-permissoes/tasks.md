@@ -254,12 +254,15 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
   - Depende de: T17.
   - Teste primeiro: `StartupSecretsValidatorTest`:
     - fora do perfil `local`, `ai.service-token` vazio ou `dev-…` → falha com mensagem sem o valor;
-    - no perfil `local`, o token `dev-…` é aceito.
+    - fora do perfil `local`, senha do banco vazia ou `triagem` e senha do RabbitMQ vazia ou `guest`
+      → falha citando só o nome da variável (revisão aprovada: plano §2.11);
+    - no perfil `local`, os valores de demonstração são aceitos;
+    - com segredos reais, sobe fora do `local`.
   - Feito quando:
     - o validador existe;
-    - existe `application-local.yml`;
-    - a senha do banco no `application.yml` é `${SPRING_DATASOURCE_PASSWORD:triagem}`, comentada
-      como demonstração.
+    - existe `application-local.yml` com os valores de demonstração, marcados;
+    - o `application.yml` não tem padrão para senha do banco, senha do RabbitMQ nem token de serviço;
+    - a chave do token é `${AI_SERVICE_TOKEN:}`, como no plano §5.
 
 - [ ] **T22 — chore(compose): backend e IA com perfis, segredo de serviço e Keycloak**
   - Depende de: T02, T09, T21.
