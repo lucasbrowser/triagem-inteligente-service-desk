@@ -125,3 +125,28 @@ def test_contrato_review_call():  # mesmo arquivo usado pelo backend (C5)
     assert set(sample) == {"action", "text", "reviewerId"}
     req = ReviewRequest.model_validate(sample)
     assert req.reviewer_id == sample["reviewerId"] and req.action == "edit"
+
+
+DOC_PATHS = ["/docs", "/redoc", "/openapi.json", "/docs/oauth2-redirect"]
+
+
+@pytest.mark.parametrize("path", DOC_PATHS)
+def test_documentacao_da_api_fechada_fora_do_local(env, monkeypatch, path):  # princípio 8
+    monkeypatch.setattr(settings, "app_env", "production")
+    assert env.client.get(path).status_code == 404
+
+
+@pytest.mark.parametrize("path", ["/docs", "/openapi.json"])
+def test_documentacao_da_api_aberta_no_local(env, path):  # ajuda de desenvolvimento, só local
+    assert env.client.get(path).status_code == 200
+
+
+def test_rotas_abertas_sao_so_as_previstas():  # princípio 8: lista de permissões
+    from fastapi.routing import APIRoute
+
+    open_routes = {
+        r.path for r in main.app.routes
+        if isinstance(r, APIRoute) and "require_service_token" not in
+        [d.call.__name__ for d in r.dependant.dependencies]
+    }
+    assert open_routes == {"/health"}

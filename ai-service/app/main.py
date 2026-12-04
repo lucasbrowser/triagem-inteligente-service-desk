@@ -2,7 +2,8 @@ import logging
 import threading
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 from langgraph.types import Command
 
 from app.auth.service_token import require_service_token
@@ -36,6 +37,17 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="Triagem AI Service", lifespan=lifespan)
+
+# Documentação interativa e esquema: ajuda de desenvolvimento, só no ambiente local. Fora dele, a única rota
+# aberta é /health (princípio 8; spec 002, RF-20).
+_DOC_PATHS = {"/docs", "/redoc", "/openapi.json", "/docs/oauth2-redirect"}
+
+
+@app.middleware("http")
+async def hide_docs_outside_local(request: Request, call_next):
+    if request.url.path in _DOC_PATHS and settings.app_env != "local":
+        return JSONResponse(status_code=404, content={"detail": "Not Found"})
+    return await call_next(request)
 
 
 @app.get("/health")

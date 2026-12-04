@@ -25,7 +25,7 @@ docker compose exec ai-service python -m app.rag.reindex kb
 - Frontend: http://localhost:4200 (entre com um dos [usuários de demonstração](#autenticação))
 - API Java: http://localhost:8080/api (exige token)
 - Keycloak: http://localhost:8180 (console de administração: `admin` / `KEYCLOAK_ADMIN_PASSWORD` do `.env`)
-- Serviço de IA: http://localhost:8000/docs (endpoints `/v1/*` exigem o token de serviço; `/health` é aberto)
+- Serviço de IA: http://localhost:8000/docs (só com `APP_ENV=local`; `/v1/*` exigem o token de serviço; `/health` é a única rota aberta fora do local)
 - RabbitMQ: http://localhost:15672 (guest/guest, só local)
 
 Teste rápido pela API (o script [scripts/e2e-auth.sh](scripts/e2e-auth.sh) faz o fluxo completo):
