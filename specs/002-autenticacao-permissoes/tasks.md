@@ -289,7 +289,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
   - Feito quando: `npm test -- --watch=false --browsers=ChromeHeadlessCI` passa no contêiner `node:20`
     com Chromium instalado, e o comando está documentado no CLAUDE.md. Se for inviável, **parar** (PR4).
 
-- [ ] **T25 — feat(auth): login OIDC, sessão e usuário atual (RF-01, RF-04, RF-21)**
+- [x] **T25 — feat(auth): login OIDC, sessão e usuário atual (RF-01, RF-04, RF-21)**
   - Depende de: T24.
   - Teste primeiro:
     - `auth.service.spec.ts`: com a `OAuthService` simulada, `login(returnUrl)` inicia o fluxo de código
