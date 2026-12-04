@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { CreateTicket, ReviewRequest, Ticket, TicketStatus } from './models';
+import { AuditEntry, CreateTicket, ReviewRequest, Ticket, TicketStatus } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
@@ -23,5 +23,10 @@ export class ApiService {
 
   review(id: string, body: ReviewRequest): Observable<Ticket> {
     return this.http.post<Ticket>(`${this.base}/${id}/review`, body);
+  }
+
+  /** Só o supervisor (o servidor responde 403 aos demais). */
+  audit(id: string): Observable<AuditEntry[]> {
+    return this.http.get<AuditEntry[]>(`${this.base}/${id}/audit`);
   }
 }

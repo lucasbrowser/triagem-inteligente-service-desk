@@ -7,6 +7,10 @@ export interface Source {
   score: number;
 }
 
+/**
+ * Chamado como o servidor o devolve. A visão do cliente (spec 002, D4) não traz os campos internos;
+ * na visão da equipe, `customerId` e `reviewerId` são os NOMES de solicitante e revisor (só leitura).
+ */
 export interface Ticket {
   id: string;
   subject: string;
@@ -26,14 +30,25 @@ export interface Ticket {
   updatedAt: string;
 }
 
+/** Abertura: sem identidade; o solicitante vem do token, no servidor (spec 002, C1, CA-24). */
 export interface CreateTicket {
   subject: string;
   body: string;
-  customerId?: string;
 }
 
+/** Revisão: sem revisor; ele vem do token, no servidor (spec 002, C4, CA-24). */
 export interface ReviewRequest {
   action: 'approve' | 'edit' | 'reject';
   text?: string;
-  reviewerId?: string;
+}
+
+export type AuditEventType =
+  | 'TICKET_CREATED' | 'TRIAGED' | 'ESCALATED_AUTO' | 'REVIEW_APPROVED' | 'REVIEW_EDITED' | 'REVIEW_REJECTED';
+
+export interface AuditEntry {
+  type: AuditEventType;
+  actorUsername: string;
+  actorRole: string;
+  edited: boolean;
+  occurredAt: string;
 }

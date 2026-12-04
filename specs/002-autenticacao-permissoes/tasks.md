@@ -310,7 +310,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
       - 403 → `/sem-permissao`, sem repassar dados.
   - Feito quando: as rotas estão protegidas e o `ForbiddenComponent` existe.
 
-- [ ] **T27 — feat(tickets): telas sem identidade e por papel, histórico para o supervisor (RF-08, RF-13, RF-23)**
+- [x] **T27 — feat(tickets): telas sem identidade e por papel, histórico para o supervisor (RF-08, RF-13, RF-23)**
   - Depende de: T26.
   - Teste primeiro:
     - `ticket-list.component.spec.ts` e `ticket-detail.component.spec.ts` (`HttpTestingController`):
