@@ -352,7 +352,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
   seu documento e não o da equipe `acessos`.
 - [x] **V3** — Logs de todos os serviços depois do E2E: busca por padrões de token (`eyJ`), `Bearer`,
   senhas de demonstração, marcadores e texto dos chamados (CA-26).
-- [ ] **V4** — Desempenho: p95 da API antes × depois (T01) e avaliação de recuperação
+- [x] **V4** — Desempenho: p95 da API antes × depois (T01) e avaliação de recuperação
   `--scope cliente` (não regressão da 001) e `--scope staff` (informativo) (CA-29, R9). Memória e tempo de subida do Keycloak (R7).
 - [ ] **V5** — Revisão do próprio diff: segredos, logs com dados sensíveis, endpoints sem proteção,
   quebras de contrato.
