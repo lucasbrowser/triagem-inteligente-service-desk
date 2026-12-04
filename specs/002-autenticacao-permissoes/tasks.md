@@ -299,7 +299,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
   - Feito quando: existe `angular-oauth2-oidc` 19.x; a sessão usa `sessionStorage` e renovação
     automática; o cabeçalho mostra o usuário e o botão "Sair".
 
-- [ ] **T26 — feat(auth): guardas e interceptador 401/403 (RF-21, RF-22)**
+- [x] **T26 — feat(auth): guardas e interceptador 401/403 (RF-21, RF-22)**
   - Depende de: T25.
   - Teste primeiro:
     - `auth.guard.spec.ts`: sem sessão → `/login?returnUrl=…` (CA-22);
