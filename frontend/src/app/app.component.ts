@@ -11,6 +11,7 @@ const ROLE_LABEL: Record<Role, string> = { CLIENTE: 'Cliente', ATENDENTE: 'Atend
   template: `
     <header>
       <a routerLink="/">Triagem de chamados</a>
+      @if (auth.user()?.role === 'SUPERVISOR') { <a class="nav" routerLink="/metricas">Métricas</a> }
       @if (auth.user(); as u) {
         <span class="user">
           {{ u.username }} <span class="muted">({{ roleLabel[u.role] }})</span>

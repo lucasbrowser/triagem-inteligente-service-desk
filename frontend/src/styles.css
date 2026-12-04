@@ -2,6 +2,7 @@
 body { margin: 0; font-family: system-ui, sans-serif; background: #f5f6f8; color: #1f2430; }
 header { background: #1f2430; color: #fff; padding: 12px 24px; }
 header a { color: #fff; text-decoration: none; font-weight: 600; }
+header a.nav { margin-left: 20px; font-weight: 400; }
 header .user { float: right; font-size: 14px; }
 header .user .muted { color: #c9cfdb; }
 header .user button { margin-left: 12px; padding: 4px 10px; }

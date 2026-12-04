@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { AuditEntry, CreateTicket, ReviewRequest, Ticket, TicketStatus } from './models';
+import { AuditEntry, CreateTicket, Metrics, ReviewRequest, Ticket, TicketStatus } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
@@ -28,5 +28,13 @@ export class ApiService {
   /** Só o supervisor (o servidor responde 403 aos demais). */
   audit(id: string): Observable<AuditEntry[]> {
     return this.http.get<AuditEntry[]>(`${this.base}/${id}/audit`);
+  }
+
+  /** Só o supervisor. Sem datas, o servidor usa os últimos 7 dias. */
+  metrics(from?: string, to?: string): Observable<Metrics> {
+    let params = new HttpParams();
+    if (from) params = params.set('from', from);
+    if (to) params = params.set('to', to);
+    return this.http.get<Metrics>('/api/metrics', { params });
   }
 }

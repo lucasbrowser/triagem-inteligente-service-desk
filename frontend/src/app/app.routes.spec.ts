@@ -8,3 +8,13 @@ describe('rotas', () => {
     }
   });
 });
+
+describe('rota de métricas', () => {
+  it('/metricas exige sessão e papel de supervisor', () => {
+    const r = routes.find((x) => x.path === 'metricas');
+    expect(r).toBeDefined();
+    expect(r!.canActivate?.length).toBe(2);
+    expect(r!.canActivate![0]).toBe(authGuard);
+    expect(r!.canActivate![1]).not.toBe(authGuard); // roleGuard(['SUPERVISOR'])
+  });
+});

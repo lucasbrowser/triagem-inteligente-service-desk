@@ -321,7 +321,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
   - Feito quando: `models.ts` e `api.service.ts` estão atualizados, e `reviewerId: 'atendente'` foi
     removido.
 
-- [ ] **T28 — feat(metrics): tela de métricas do supervisor (RF-24)** [P]
+- [x] **T28 — feat(metrics): tela de métricas do supervisor (RF-24)** [P]
   - Depende de: T26.
   - Teste primeiro: `metrics.component.spec.ts`:
     - consulta `/api/metrics` com o período;

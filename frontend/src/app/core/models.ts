@@ -52,3 +52,20 @@ export interface AuditEntry {
   edited: boolean;
   occurredAt: string;
 }
+
+/** Métricas do supervisor (spec 002, RF-24, Q4). Taxas null quando não há denominador. */
+export interface Metrics {
+  from: string;
+  to: string;
+  triaged: number;
+  reviewed: number;
+  approvedAsIs: number;
+  edited: number;
+  rejected: number;
+  escalatedAuto: number;
+  escalatedByRejection: number;
+  approvalRate: number | null;
+  editRate: number | null;
+  rejectionRate: number | null;
+  escalationRate: number | null;
+}
