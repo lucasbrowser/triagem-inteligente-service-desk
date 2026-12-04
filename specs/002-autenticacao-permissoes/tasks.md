@@ -275,7 +275,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
     - o backend tem `depends_on` do Keycloak saudável;
     - o script passa depois de `python -m app.rag.reindex kb`.
 
-- [ ] **T23 — test(backend): atomicidade da revisão com Postgres real (RNF-05, CA-12)**
+- [x] **T23 — test(backend): atomicidade da revisão com Postgres real (RNF-05, CA-12)**
   - Depende de: T17.
   - Teste primeiro (é a própria tarefa): `ReviewAtomicityIT` (perfil Maven `it`, Testcontainers
     `pgvector/pgvector:pg16`). Uma falha forçada ao salvar a auditoria deixa o chamado em
