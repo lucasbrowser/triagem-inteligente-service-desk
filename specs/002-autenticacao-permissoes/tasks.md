@@ -356,7 +356,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
   `--scope cliente` (não regressão da 001) e `--scope staff` (informativo) (CA-29, R9). Memória e tempo de subida do Keycloak (R7).
 - [x] **V5** — Revisão do próprio diff: segredos, logs com dados sensíveis, endpoints sem proteção,
   quebras de contrato.
-- [ ] **V6** — Descrição do PR em arquivo e link de comparação.
+- [x] **V6** — Descrição do PR em arquivo e link de comparação.
 
 ## Ordem sugerida
 
