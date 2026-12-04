@@ -42,6 +42,10 @@ MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W)/ai-service:/src" -w /work pytho
   sh -c "cp -r /src/. /work && pip install -q -r requirements-dev.txt && pytest"
 MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W)/frontend:/src" -w /work node:20 \
   sh -c "cp -r /src/. /work && npm install && npx ng build"
+# testes do frontend (Karma + Jasmine, Chromium headless sem sandbox no contêiner)
+MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W)/frontend:/src" -w /work -e CHROME_BIN=/usr/bin/chromium node:20 \
+  sh -c "apt-get update -qq && apt-get install -y -qq chromium >/dev/null && cp -r /src/. /work && npm install \
+         && npm test -- --watch=false --browsers=ChromeHeadlessCI"
 ```
 
 Ao testar a API com `curl` no Windows, envie o JSON de um arquivo UTF-8 (`--data-binary @arquivo.json`);

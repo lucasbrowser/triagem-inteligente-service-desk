@@ -284,7 +284,7 @@ Referências: [spec.md](spec.md) · [plan.md](plan.md)
 
 ## Bloco D — frontend
 
-- [ ] **T24 — chore(frontend): infraestrutura de testes (Karma, Jasmine e ChromeHeadless em contêiner)**
+- [x] **T24 — chore(frontend): infraestrutura de testes (Karma, Jasmine e ChromeHeadless em contêiner)**
   - Teste primeiro: `app.component.spec.ts` (renderiza o cabeçalho).
   - Feito quando: `npm test -- --watch=false --browsers=ChromeHeadlessCI` passa no contêiner `node:20`
     com Chromium instalado, e o comando está documentado no CLAUDE.md. Se for inviável, **parar** (PR4).
