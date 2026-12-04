@@ -12,6 +12,8 @@ import com.example.triagem.messaging.TicketPublisher;
 import com.example.triagem.ticket.TicketDtos.CreateTicketRequest;
 import com.example.triagem.ticket.TicketDtos.ReviewRequest;
 import com.example.triagem.ai.AiClient.ReviewCall;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +26,8 @@ import java.util.UUID;
 
 @Service
 public class TicketService {
+
+    private static final Logger SECURITY = LoggerFactory.getLogger("triagem.security");
 
     private final TicketRepository repository;
     private final TicketPublisher publisher;
@@ -88,9 +92,13 @@ public class TicketService {
 
     /** Inexistente ou não visível: a mesma exceção (404 idêntico, D1). */
     public Ticket get(String id, CurrentUser user) {
-        return repository.findById(id)
-                .filter(t -> TicketAccessPolicy.canView(user, t))
-                .orElseThrow(TicketNotFoundException::new);
+        Ticket t = repository.findById(id).orElseThrow(TicketNotFoundException::new);
+        if (!TicketAccessPolicy.canView(user, t)) {
+            // evento de segurança só no servidor; o cliente recebe o mesmo 404 de inexistente (RNF-03)
+            SECURITY.warn("access_denied user={} role={} ticket={} reason=not_visible", user.id(), user.role(), t.getId());
+            throw new TicketNotFoundException();
+        }
+        return t;
     }
 
     @Transactional

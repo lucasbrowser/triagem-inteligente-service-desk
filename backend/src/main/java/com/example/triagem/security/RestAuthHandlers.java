@@ -41,8 +41,8 @@ public class RestAuthHandlers implements AuthenticationEntryPoint, AccessDeniedH
     public void handle(HttpServletRequest request, HttpServletResponse response, AccessDeniedException ex)
             throws IOException {
         Object reason = request.getAttribute(CurrentUserResolver.DENY_REASON);
-        SECURITY.warn("access_denied user={} path={} reason={}", currentSubject(), request.getRequestURI(),
-                reason != null ? reason : "route");
+        SECURITY.warn("access_denied user={} role={} path={} reason={}", currentSubject(), currentRole(),
+                request.getRequestURI(), reason != null ? reason : "route");
         write(response, HttpServletResponse.SC_FORBIDDEN, BODY_403);
     }
 
@@ -56,6 +56,17 @@ public class RestAuthHandlers implements AuthenticationEntryPoint, AccessDeniedH
     static String currentSubject() {
         var auth = SecurityContextHolder.getContext().getAuthentication();
         return auth instanceof JwtAuthenticationToken jwt ? jwt.getToken().getSubject() : "-";
+    }
+
+    /** Papel reconhecido no token, ou "-" quando não há papel único válido. */
+    static String currentRole() {
+        var auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null) return "-";
+        return auth.getAuthorities().stream()
+                .map(a -> a.getAuthority())
+                .filter(a -> a.startsWith("ROLE_"))
+                .map(a -> a.substring("ROLE_".length()))
+                .findFirst().orElse("-");
     }
 
     /** Categoria do motivo, sem copiar a mensagem da exceção (que pode conter dados do token). */

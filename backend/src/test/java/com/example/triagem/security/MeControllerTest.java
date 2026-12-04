@@ -52,8 +52,8 @@ class MeControllerTest {
                     .andExpect(status().isForbidden())
                     .andExpect(content().string("{\"error\":\"sem permissão\"}"));
         }
-        assertThat(output.getAll()).contains("access_denied user=sub-sem-papel path=/api/me reason=role")
-                .contains("access_denied user=sub-dois path=/api/me reason=role");
+        assertThat(output.getAll()).contains("access_denied user=sub-sem-papel role=- path=/api/me reason=role")
+                .contains("access_denied user=sub-dois role=- path=/api/me reason=role");
     }
 
     @Test
