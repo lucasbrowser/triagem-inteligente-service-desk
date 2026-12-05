@@ -3,6 +3,7 @@ from typing import TypedDict
 
 class TicketState(TypedDict, total=False):
     ticket_id: str
+    access_tags: list[str]  # definido SÓ pelo worker, a partir do evento (spec 002, RF-17)
     text: str  # original (nunca vai para o LLM)
     masked_text: str  # texto com PII mascarada
     query: str | None  # consulta reescrita

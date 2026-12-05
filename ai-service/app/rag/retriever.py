@@ -6,12 +6,18 @@
 Em qualquer modo, cada item devolvido tem o mesmo formato de antes:
 {doc_id, title, snippet, content, score}, onde `score` é a similaridade por significado entre a
 consulta e o trecho (D1/RF-14) — a ORDEM da lista vem da fusão/reordenação, não do score.
+
+Acesso (spec 002, RF-16/RF-19): `access_tags` é OBRIGATÓRIO e vira filtro de metadados NA CONSULTA,
+nos dois ramos, antes da fusão e da reordenação. Um trecho só volta se alguma de suas `access_tags`
+estiver na lista permitida; trechos sem `access_tags` (base anterior à 002) nunca voltam.
 """
 import logging
+import re
 import time
 from dataclasses import dataclass, field
 from typing import Literal
 
+from app.auth.access import scope_of
 from app.config import settings
 from app.rag.fusion import rrf_fuse
 from app.rag.lexical import lexical_search
@@ -21,6 +27,8 @@ from app.rag.store import embeddings, vector_store
 log = logging.getLogger("triagem.rag")
 
 SNIPPET_CHARS = 300
+ACCESS_FIELD = "access_tags"
+_ACCESS_TAG = re.compile(r"public|internal|team:[a-z0-9][a-z0-9_-]{0,39}")
 
 
 @dataclass
@@ -33,6 +41,8 @@ class Trace:
     returned: int = 0
     lexical_status: Literal["ok", "error", "skipped"] = "skipped"
     rerank: str = "off"
+    scope: str = "public"
+    access_tag_count: int = 0
     timings_ms: dict[str, float] = field(default_factory=dict)
 
 
@@ -42,10 +52,32 @@ def build_filters(category: str | None, extra: dict[str, str] | None = None) -> 
     if category and category != "OUTROS":
         flt["category"] = category
     for key, value in (extra or {}).items():
+        if key == ACCESS_FIELD:
+            raise ValueError("o acesso só entra por access_tags (spec 002, plano §2.6)")
         if not isinstance(value, str):
             raise ValueError(f"filtro {key!r} deve ser string, recebido {type(value).__name__}")
         flt[key] = value
     return flt
+
+
+def normalize_access_tags(tags: object) -> list[str]:
+    """Valida e normaliza as tags permitidas. Vazio/ausente/formato desconhecido -> erro (nunca "tudo")."""
+    if not isinstance(tags, (list, tuple)) or not tags:
+        raise ValueError("access_tags deve ser uma lista não vazia (spec 002, RF-16)")
+    for tag in tags:
+        if not isinstance(tag, str) or not _ACCESS_TAG.fullmatch(tag):
+            raise ValueError(f"tag de acesso inválida: {tag!r}")
+    return sorted(set(tags))
+
+
+def vector_filter(flt: dict[str, str], access_tags: list[str]) -> dict:
+    """Filtro do PGVector: igualdades AND (alguma access_tag do trecho está na lista permitida).
+
+    `$eq` sobre um array usa o modo lax do jsonpath, que desembrulha o array (plano §2.6).
+    """
+    clauses: list[dict] = [{key: {"$eq": value}} for key, value in sorted(flt.items())]
+    clauses.append({"$or": [{ACCESS_FIELD: {"$eq": tag}} for tag in access_tags]})
+    return {"$and": clauses}
 
 
 def _item(content: str, metadata: dict, similarity: float) -> dict:
@@ -63,8 +95,10 @@ def search(
     category: str | None = None,
     k: int | None = None,
     filters: dict[str, str] | None = None,
+    *,
+    access_tags: list[str],
 ) -> list[dict]:
-    return search_with_trace(query, category=category, k=k, filters=filters)[0]
+    return search_with_trace(query, category=category, k=k, filters=filters, access_tags=access_tags)[0]
 
 
 def search_with_trace(
@@ -73,6 +107,7 @@ def search_with_trace(
     k: int | None = None,
     filters: dict[str, str] | None = None,
     *,
+    access_tags: list[str],
     mode: Literal["vector", "hybrid"] | None = None,
     reranker: Reranker | None = None,
     rerank: bool | None = None,
@@ -81,13 +116,14 @@ def search_with_trace(
     start = time.perf_counter()
     k = k or settings.top_k
     mode = mode or settings.search_mode
+    tags = normalize_access_tags(access_tags)  # antes de qualquer consulta
     flt = build_filters(category, filters)
-    trace = Trace(mode=mode, filter_keys=sorted(flt))
+    trace = Trace(mode=mode, filter_keys=sorted(flt), scope=scope_of(tags), access_tag_count=len(tags))
 
     if mode == "vector":
-        results = _vector_only(query, k, flt, trace)
+        results = _vector_only(query, k, flt, tags, trace)
     else:
-        results = _hybrid(query, k, flt, trace, reranker, rerank)
+        results = _hybrid(query, k, flt, tags, trace, reranker, rerank)
 
     trace.returned = len(results)
     trace.timings_ms["total"] = _ms(start)
@@ -96,13 +132,18 @@ def search_with_trace(
 
 
 def _log(trace: Trace) -> None:
-    """Uma linha por recuperação: nomes dos filtros, contagens e tempos — nunca texto ou valores."""
+    """Uma linha por recuperação: nomes dos filtros, contagens e tempos — nunca texto ou valores.
+
+    Do acesso, só o escopo (public|staff) e a quantidade de tags: nunca nomes de equipe (spec 002).
+    """
     timings = " ".join(f"t_{name}={value}ms" for name, value in trace.timings_ms.items())
     log.info(
-        "retrieval mode=%s filters=[%s] vector=%d lexical=%d lexical_status=%s fused=%d rerank=%s "
-        "returned=%d %s",
+        "retrieval mode=%s filters=[%s] scope=%s access_tags=%d vector=%d lexical=%d lexical_status=%s "
+        "fused=%d rerank=%s returned=%d %s",
         trace.mode,
         ",".join(trace.filter_keys),
+        trace.scope,
+        trace.access_tag_count,
         trace.vector,
         trace.lexical,
         trace.lexical_status,
@@ -114,10 +155,10 @@ def _log(trace: Trace) -> None:
 
 
 # ------------------------------------------------------------------ modos
-def _vector_only(query: str, k: int, flt: dict[str, str], trace: Trace) -> list[dict]:
-    """Comportamento anterior à spec 001 (CA-12)."""
+def _vector_only(query: str, k: int, flt: dict[str, str], tags: list[str], trace: Trace) -> list[dict]:
+    """Comportamento anterior à spec 001 (CA-12), agora sempre com o filtro de acesso (spec 002)."""
     t = time.perf_counter()
-    results = vector_store().similarity_search_with_score(query, k=k, filter=flt or None)
+    results = vector_store().similarity_search_with_score(query, k=k, filter=vector_filter(flt, tags))
     trace.timings_ms["vector"] = _ms(t)
     trace.vector = len(results)
     # distância cosseno -> similaridade
@@ -128,6 +169,7 @@ def _hybrid(
     query: str,
     k: int,
     flt: dict[str, str],
+    tags: list[str],
     trace: Trace,
     reranker: Reranker | None,
     rerank: bool | None,
@@ -141,7 +183,7 @@ def _hybrid(
     items: dict[str, dict] = {}
 
     t = time.perf_counter()
-    vec = vector_store().similarity_search_with_score_by_vector(qvec, k=n, filter=flt or None)
+    vec = vector_store().similarity_search_with_score_by_vector(qvec, k=n, filter=vector_filter(flt, tags))
     trace.timings_ms["vector"] = _ms(t)
     trace.vector = len(vec)
     vector_ids = []
@@ -152,7 +194,7 @@ def _hybrid(
     t = time.perf_counter()
     lexical_ids = []
     try:
-        hits = lexical_search(query, qvec, flt, n)
+        hits = lexical_search(query, qvec, flt, n, tags)
         trace.lexical_status = "ok"
     except Exception as exc:  # noqa: BLE001 - lexical indisponível não derruba a triagem
         log.warning("busca lexical falhou (%s); usando só a busca vetorial", type(exc).__name__)

@@ -1,3 +1,6 @@
+---
+visibility: PUBLICO
+---
 # Autenticação em dois fatores (MFA) e troca de celular
 
 O acesso ao e-mail e à VPN exige um segundo fator pelo aplicativo autenticador.

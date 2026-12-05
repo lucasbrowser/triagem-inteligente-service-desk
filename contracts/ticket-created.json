@@ -1,0 +1,12 @@
+{
+  "ticketId": "T-0001abcd",
+  "subject": "VPN não conecta",
+  "body": "Dá erro 809 ao conectar.",
+  "channel": "portal",
+  "customerId": "5b6c2f0e-0000-4000-8000-000000000001",
+  "createdAt": "2026-12-03T12:00:00Z",
+  "accessContext": {
+    "role": "ATENDENTE",
+    "teams": ["infraestrutura"]
+  }
+}

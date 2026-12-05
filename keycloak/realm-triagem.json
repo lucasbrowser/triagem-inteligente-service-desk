@@ -1,0 +1,177 @@
+{
+  "realm": "triagem",
+  "displayName": "Triagem de chamados",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "rememberMe": false,
+  "loginWithEmailAllowed": false,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 28800,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
+  "bruteForceProtected": true,
+  "failureFactor": 5,
+  "permanentLockout": false,
+  "maxFailureWaitSeconds": 900,
+  "eventsEnabled": true,
+  "eventsListeners": ["jboss-logging"],
+  "enabledEventTypes": ["LOGIN", "LOGIN_ERROR", "LOGOUT", "REFRESH_TOKEN_ERROR", "CODE_TO_TOKEN_ERROR"],
+  "internationalizationEnabled": true,
+  "supportedLocales": ["pt-BR", "en"],
+  "defaultLocale": "pt-BR",
+  "attributes": {
+    "_comment": "Realm de DEMONSTRAÇÃO para o ambiente local (spec 002). Senhas abaixo NÃO servem fora dele."
+  },
+  "roles": {
+    "realm": [
+      { "name": "CLIENTE", "description": "Usuário final: abre e acompanha os próprios chamados" },
+      { "name": "ATENDENTE", "description": "Revisa chamados que sua visibilidade cobre" },
+      { "name": "SUPERVISOR", "description": "Atendente + métricas e auditoria; cobre todas as equipes" }
+    ]
+  },
+  "groups": [
+    { "name": "infraestrutura" },
+    { "name": "aplicacoes" },
+    { "name": "acessos" }
+  ],
+  "clients": [
+    {
+      "clientId": "triagem-web",
+      "name": "Triagem (frontend)",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": ["http://localhost:4200/*"],
+      "webOrigins": ["http://localhost:4200"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4200/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience-triagem-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "triagem-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "triagem-cli",
+      "name": "SÓ PARA DESENVOLVIMENTO LOCAL: token por senha para curl e E2E",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "protocolMappers": [
+        {
+          "name": "audience-triagem-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "triagem-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "cliente.ana",
+      "enabled": true,
+      "email": "cliente.ana@exemplo.invalid",
+      "emailVerified": true,
+      "firstName": "Ana",
+      "lastName": "Cliente",
+      "realmRoles": ["CLIENTE"],
+      "credentials": [{ "type": "password", "value": "demo-somente-local", "temporary": false }]
+    },
+    {
+      "username": "cliente.bruno",
+      "enabled": true,
+      "email": "cliente.bruno@exemplo.invalid",
+      "emailVerified": true,
+      "firstName": "Bruno",
+      "lastName": "Cliente",
+      "realmRoles": ["CLIENTE"],
+      "credentials": [{ "type": "password", "value": "demo-somente-local", "temporary": false }]
+    },
+    {
+      "username": "atendente.carla",
+      "enabled": true,
+      "email": "atendente.carla@exemplo.invalid",
+      "emailVerified": true,
+      "firstName": "Carla",
+      "lastName": "Atendente",
+      "realmRoles": ["ATENDENTE"],
+      "groups": ["/infraestrutura"],
+      "credentials": [{ "type": "password", "value": "demo-somente-local", "temporary": false }]
+    },
+    {
+      "username": "atendente.diego",
+      "enabled": true,
+      "email": "atendente.diego@exemplo.invalid",
+      "emailVerified": true,
+      "firstName": "Diego",
+      "lastName": "Atendente",
+      "realmRoles": ["ATENDENTE"],
+      "groups": ["/aplicacoes"],
+      "credentials": [{ "type": "password", "value": "demo-somente-local", "temporary": false }]
+    },
+    {
+      "username": "supervisor.eva",
+      "enabled": true,
+      "email": "supervisor.eva@exemplo.invalid",
+      "emailVerified": true,
+      "firstName": "Eva",
+      "lastName": "Supervisora",
+      "realmRoles": ["SUPERVISOR"],
+      "groups": ["/infraestrutura", "/aplicacoes", "/acessos"],
+      "credentials": [{ "type": "password", "value": "demo-somente-local", "temporary": false }]
+    }
+  ]
+}

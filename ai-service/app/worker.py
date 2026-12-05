@@ -5,6 +5,7 @@ import time
 
 import pika
 
+from app.auth.access import allowed_tags
 from app.config import settings
 from app.graph.builder import get_graph
 from app.schemas import Source, TicketCreated, TicketTriaged
@@ -25,7 +26,15 @@ def run_triage(event: TicketCreated) -> TicketTriaged:
 
     # Idempotência: se a mensagem for reentregue, não reprocessa.
     if not graph.get_state(cfg).values:
-        graph.invoke({"ticket_id": event.ticket_id, "text": f"{event.subject}\n\n{event.body}"}, cfg)
+        graph.invoke(
+            {
+                "ticket_id": event.ticket_id,
+                "text": f"{event.subject}\n\n{event.body}",
+                # Permissão da busca: do contexto enviado pelo backend, nunca do texto (spec 002).
+                "access_tags": allowed_tags(event.access_context),
+            },
+            cfg,
+        )
 
     snap = graph.get_state(cfg)
     v = snap.values

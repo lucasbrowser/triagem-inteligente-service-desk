@@ -1,3 +1,6 @@
+---
+visibility: PUBLICO
+---
 # Office pede ativação ou mostra "produto não licenciado"
 
 A mensagem "produto não licenciado" ou o erro 0xC004F074 indica que o Office não conseguiu validar a licença.

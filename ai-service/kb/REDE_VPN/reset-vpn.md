@@ -1,3 +1,6 @@
+---
+visibility: PUBLICO
+---
 # Como resolver erro de autenticação na VPN
 
 Quando a VPN não conectar ou exibir erro de autenticação, siga os passos:

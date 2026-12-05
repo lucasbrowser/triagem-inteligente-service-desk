@@ -1,3 +1,6 @@
+---
+visibility: PUBLICO
+---
 # Impressora aparece offline
 
 Quando a impressora aparece como "offline" ou os documentos ficam parados na fila de impressão:

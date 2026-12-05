@@ -24,12 +24,39 @@ services:
       timeout: 5s
       retries: 10
 
+  # Provedor de identidade (spec 002). Realm de DEMONSTRAÇÃO importado de ./keycloak na subida.
+  # O emissor (iss) é sempre http://localhost:8180/realms/triagem; o backend busca as chaves públicas
+  # pela rede interna (http://keycloak:8080).
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.7.3
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin-demo-somente-local}
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HTTP_ENABLED: "true"
+      KC_HEALTH_ENABLED: "true"
+    ports: ["8180:8080"]
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import:ro
+    healthcheck:
+      # a imagem não tem curl: HTTP simples por /dev/tcp na porta de gerenciamento
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
   ai-service:
     build: ./ai-service
     env_file: .env
     environment:
       DATABASE_URL: postgresql://triagem:triagem@postgres:5432/triagem
       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+      # Ambiente LOCAL: aceita o token de demonstração. Fora dele, SERVICE_TOKEN real é obrigatório.
+      APP_ENV: local
+      SERVICE_TOKEN: ${SERVICE_TOKEN:-dev-service-token-somente-local}
     ports: ["8000:8000"]
     # Reordenação local (opcional): construa com INSTALL_RERANK=true e descomente o volume abaixo para não
     # baixar o modelo (~0,5 GB) a cada recriação do contêiner.
@@ -43,15 +70,21 @@ services:
   backend:
     build: ./backend
     environment:
+      # Perfil local: aceita os segredos de demonstração (spec 002, RNF-02). Fora dele, a subida os recusa.
+      SPRING_PROFILES_ACTIVE: local
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/triagem
       SPRING_DATASOURCE_USERNAME: triagem
-      SPRING_DATASOURCE_PASSWORD: triagem
       SPRING_RABBITMQ_HOST: rabbitmq
       AI_SERVICE_URL: http://ai-service:8000
+      # Mesmo valor do ai-service (credencial entre serviços, spec 002 RF-20).
+      AI_SERVICE_TOKEN: ${SERVICE_TOKEN:-dev-service-token-somente-local}
+      # O emissor (iss) continua http://localhost:8180/realms/triagem; as chaves vêm pela rede interna.
+      OIDC_JWK_SET_URI: http://keycloak:8080/realms/triagem/protocol/openid-connect/certs
     ports: ["8080:8080"]
     depends_on:
       postgres: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
 
   frontend:
     build: ./frontend

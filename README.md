@@ -3,10 +3,13 @@
 Angular + Java (Spring Boot) + Python (LangGraph/LangChain, RAG com pgvector) + RabbitMQ + Postgres.
 
 ```
-Angular ──REST──► Java (Spring Boot) ──ticket.created──► Python (worker + LangGraph)
-   ▲                  ▲   │                                   │
-   │                  │   └──── POST /v1/tickets/{id}/review ─┤ (retoma o grafo pausado)
-   └──── polling ─────┴──────────── ticket.triaged ◄──────────┘
+            Keycloak (OIDC, :8180)
+              ▲ login (código + PKCE)      ▲ chaves públicas (JWKS)
+              │                            │
+Angular ──REST + Bearer──► Java (Spring Boot) ──ticket.created + accessContext──► Python (worker + LangGraph)
+   ▲                  ▲   │                                                          │
+   │                  │   └── POST /v1/tickets/{id}/review (Bearer de serviço) ──────┤ (retoma o grafo pausado)
+   └──── polling ─────┴───────────────────── ticket.triaged ◄────────────────────────┘
 ```
 
 ## Subir tudo
@@ -15,30 +18,120 @@ Angular ──REST──► Java (Spring Boot) ──ticket.created──► Pyt
 cp .env.example .env              # FAKE_LLM=true roda sem chave de API
 docker compose up --build
 
-# indexar a base de conhecimento de exemplo (uma vez)
-docker compose exec ai-service python -m app.rag.ingest kb
-# base já indexada antes da busca híbrida? rode uma vez: python -m app.rag.reindex kb
+# indexar a base de conhecimento de exemplo (uma vez; também depois de atualizar para a versão com permissões)
+docker compose exec ai-service python -m app.rag.reindex kb
 ```
 
-- Frontend: http://localhost:4200
-- API Java: http://localhost:8080/api/tickets
-- Serviço de IA: http://localhost:8000/docs
-- RabbitMQ: http://localhost:15672 (guest/guest)
+- Frontend: http://localhost:4200 (entre com um dos [usuários de demonstração](#autenticação))
+- API Java: http://localhost:8080/api (exige token)
+- Keycloak: http://localhost:8180 (console de administração: `admin` / `KEYCLOAK_ADMIN_PASSWORD` do `.env`)
+- Serviço de IA: http://localhost:8000/docs (só com `APP_ENV=local`; `/v1/*` exigem o token de serviço; `/health` é a única rota aberta fora do local)
+- RabbitMQ: http://localhost:15672 (guest/guest, só local)
 
-Teste rápido pela API:
+Teste rápido pela API (o script [scripts/e2e-auth.sh](scripts/e2e-auth.sh) faz o fluxo completo):
 
 ```bash
-curl -X POST localhost:8080/api/tickets -H 'Content-Type: application/json' \
-  -d '{"subject":"VPN não conecta","body":"Desde hoje a VPN dá erro de autenticação ao entrar na rede."}'
-# alguns segundos depois:
-curl localhost:8080/api/tickets
-# aprovar a sugestão:
-curl -X POST localhost:8080/api/tickets/T-xxxxxxxx/review -H 'Content-Type: application/json' -d '{"action":"approve"}'
+KC=http://localhost:8180/realms/triagem/protocol/openid-connect/token
+token() { curl -s "$KC" -d grant_type=password -d client_id=triagem-cli -d "username=$1" \
+            -d password=demo-somente-local | sed 's/.*"access_token":"\([^"]*\)".*/\1/'; }
+ANA=$(token cliente.ana); CARLA=$(token atendente.carla)
+
+# no Windows, envie JSON com acentos a partir de um arquivo UTF-8
+printf '%s' '{"subject":"VPN não conecta","body":"Desde hoje a VPN dá erro de autenticação."}' > novo.json
+curl -X POST localhost:8080/api/tickets -H "Authorization: Bearer $ANA" \
+  -H 'Content-Type: application/json' --data-binary @novo.json
+# alguns segundos depois, como atendente:
+curl localhost:8080/api/tickets -H "Authorization: Bearer $CARLA"
+# aprovar a sugestão (o revisor vem do token; um "reviewerId" no corpo é ignorado):
+curl -X POST localhost:8080/api/tickets/T-xxxxxxxx/review -H "Authorization: Bearer $CARLA" \
+  -H 'Content-Type: application/json' -d '{"action":"approve"}'
 ```
 
 Um chamado sem trechos relevantes passa por 2 reescritas de busca e é escalado. No modo `FAKE_LLM`, a avaliação de
 relevância é uma heurística (qualquer palavra de 5+ letras em comum com o trecho), então chamados fora do escopo como
 "Dúvida sobre férias" podem receber uma sugestão em vez de serem escalados; com LLM real, o `grade` filtra esses casos.
+
+## Autenticação
+
+Spec [002](specs/002-autenticacao-permissoes/spec.md). O Keycloak local emite tokens JWT de vida curta (5 min,
+renovados automaticamente pela tela). O backend valida assinatura, emissor, público e validade em toda requisição, e
+deriva do token **quem** é o usuário, seu papel e suas equipes. Campos enviados pelo cliente (`customerId`,
+`reviewerId`) são ignorados. Todo endpoint exige token; o que não foi concedido a um papel é negado.
+
+### Usuários de demonstração (só no ambiente local)
+
+Senha de todos: `demo-somente-local` (definida em [keycloak/realm-triagem.json](keycloak/realm-triagem.json); não
+serve fora daqui).
+
+| Usuário | Papel | Equipes |
+|---|---|---|
+| `cliente.ana`, `cliente.bruno` | CLIENTE | — |
+| `atendente.carla` | ATENDENTE | infraestrutura |
+| `atendente.diego` | ATENDENTE | aplicacoes |
+| `supervisor.eva` | SUPERVISOR | infraestrutura, aplicacoes, acessos |
+
+A tela usa o cliente `triagem-web` (código + PKCE). O cliente `triagem-cli` aceita usuário e senha direto
+(*direct grant*), só para `curl` e testes locais; ele não existe fora do realm de demonstração.
+
+### Quem pode o quê
+
+| Endpoint | CLIENTE | ATENDENTE | SUPERVISOR |
+|---|---|---|---|
+| `GET /api/me` | sim | sim | sim |
+| `POST /api/tickets` | sim | sim | sim |
+| `GET /api/tickets`, `GET /api/tickets/{id}` | só os próprios, sem sugestão, fontes nem revisor | os que suas equipes cobrem | todos |
+| `POST /api/tickets/{id}/review` | 403 | os que vê | todos |
+| `GET /api/tickets/{id}/audit` | 403 | 403 | sim |
+| `GET /api/metrics?from=&to=` | 403 | 403 | sim (padrão: últimos 7 dias, UTC) |
+
+Chamado que o usuário não pode ver responde **404**, igual a um inexistente. Sem token: 401. Papel ausente ou
+duplicado no token: 403. A matriz completa está em
+[AuthorizationMatrixTest](backend/src/test/java/com/example/triagem/security/AuthorizationMatrixTest.java).
+
+### Visibilidade da base de conhecimento
+
+Cada documento de `kb/` declara no início quem pode vê-lo:
+
+```markdown
+---
+visibility: EQUIPE        # PUBLICO | INTERNO | EQUIPE
+teams: [infraestrutura]   # obrigatório só para EQUIPE
+---
+```
+
+O filtro é aplicado **na consulta** (metadados `access_tags`, antes do ranqueamento), a partir do contexto de acesso
+que o backend fixa na abertura do chamado com base no token, nunca a partir do texto do chamado nem do modelo. Chamado
+de cliente (ou sem contexto) recupera só PUBLICO; chamado aberto pela equipe recupera PUBLICO, INTERNO e os
+documentos das próprias equipes. Trechos indexados sem `access_tags` ficam invisíveis até a reindexação.
+
+### Implantação, reindexação e reversão
+
+Ordem de implantação: (1) Keycloak; (2) ai-service; (3) backend; (4) frontend; (5) **reindexação obrigatória**:
+
+```bash
+docker compose exec ai-service python -m app.rag.reindex kb
+```
+
+Sem ela, a base antiga (sem `access_tags`) não é recuperada por ninguém. Mensagens antigas que estiverem na fila são
+tratadas como "só PÚBLICO".
+
+Fora do ambiente local, os serviços **recusam subir** com segredos ausentes ou de demonstração (mensagem com o nome
+da variável, nunca o valor): ai-service com `APP_ENV` diferente de `local` exige `SERVICE_TOKEN`; backend sem o
+perfil `local` exige `AI_SERVICE_TOKEN`, `SPRING_DATASOURCE_PASSWORD` e `SPRING_RABBITMQ_PASSWORD`. Veja
+[.env.example](.env.example).
+
+**Reversão:** reverter o merge e reimplantar as imagens anteriores; as colunas e a tabela novas são ignoradas pela
+versão antiga, sem restaurar backup. **Efeito:** a versão antiga não autentica nem filtra a base; a API volta a ficar
+aberta e os documentos INTERNO e EQUIPE voltam a ser recuperáveis por qualquer chamado. Antes de reverter, remova os
+documentos restritos da base (ou aceite a exposição):
+
+```bash
+docker compose exec postgres psql -U triagem -d triagem -c \
+  "DELETE FROM langchain_pg_embedding WHERE cmetadata->>'doc_id' IN
+   ('atlas-desbloqueio-administrativo','vpn-concentrador-n2','mfa-reset-administrativo');"
+```
+
+Não existe chave de configuração para desligar a autenticação nem o filtro de acesso, de propósito.
 
 ## Modo real (com LLM)
 
@@ -94,7 +187,7 @@ consulta (PII mascarada) + filtros (categoria; pronto para cliente/equipe)
 
 ```bash
 docker compose exec ai-service python -m app.rag.reindex kb
-# coleção: kb_fake | trechos: 19 | document_tsv nulos: 0 | duplicatas: 0
+# coleção: kb_fake | trechos: 22 | document_tsv nulos: 0 | duplicatas: 0
 ```
 
 O comando é idempotente: aplica o schema da busca por termos (extensão `unaccent`, configuração `pt_unaccent`,
@@ -139,8 +232,10 @@ cd ai-service && python -m evals.run_retrieval_eval --out evals/results/minha-ex
 python -m evals.run_retrieval_eval --modes vector,lexical,hybrid,hybrid_rerank   # requer fastembed
 ```
 
-Mede hit@1/3/5, MRR@5 e latência (média/p95) sobre `evals/retrieval_dataset.jsonl` (48 consultas, metade em
-paráfrase). Resultados e análise: [specs/001-busca-hibrida/results.md](specs/001-busca-hibrida/results.md).
+Mede hit@1/3/5, MRR@5, latência (média/p95) e **vazamentos** (documentos restritos devolvidos fora do escopo) sobre
+`evals/retrieval_dataset.jsonl` (51 consultas: as 48 da 001, metade em paráfrase, mais 3 que pedem conteúdo
+restrito). `--scope staff` (padrão) ou `--scope cliente`, o escopo que reproduz a 001. Resultados:
+[001](specs/001-busca-hibrida/results.md) e [002](specs/002-autenticacao-permissoes/results.md).
 
 ## Desenvolvimento local
 
@@ -152,18 +247,33 @@ pytest -m rerank   # reordenação real: exige requirements-rerank.txt e baixa o
 python -m evals.run_eval              # classificação
 python -m evals.run_retrieval_eval    # recuperação (exige Postgres)
 
-# Java
-cd backend && mvn spring-boot:run     # precisa de Postgres e RabbitMQ (docker compose up postgres rabbitmq)
+# Java (testes sem Postgres, RabbitMQ nem Keycloak: tokens assinados por um par RSA de teste)
+cd backend && mvn -q verify
+cd backend && mvn -q verify -Pit      # + atomicidade da revisão com Postgres real (Testcontainers; requer Docker)
+# rodar fora do compose: perfil local (segredos de demonstração) e Postgres, RabbitMQ e Keycloak no ar
+docker compose up -d postgres rabbitmq keycloak
+cd backend && mvn spring-boot:run -Dspring-boot.run.profiles=local
 
 # Angular
-cd frontend && npm install && npm start   # proxy /api → localhost:8080
+cd frontend && npm install && npm start   # proxy /api → localhost:8080; login pelo Keycloak em :8180
+cd frontend && npm test -- --watch=false --browsers=ChromeHeadlessCI
+
+# Ponta a ponta com autenticação (stack de pé, FAKE_LLM=true, base reindexada)
+scripts/e2e-auth.sh
 ```
 
 ## Limitações conhecidas (próximos passos)
 
-- Sem autenticação (JWT/OIDC e papéis ATENDENTE/SUPERVISOR no Spring Security).
-- Filtros por cliente/equipe: a busca já aceita e respeita filtros genéricos de metadados, mas o chamado ainda não
-  envia esses campos (exige mudança de contrato com o backend; próxima spec).
+- Autenticação: a tela valida as claims do `id_token` (emissor, público, validade, nonce), mas não a assinatura
+  dele; quem decide o acesso é o backend, que valida a assinatura do token de acesso em toda requisição. O Keycloak
+  local roda em HTTP; fora dele, use HTTPS.
+- Se o Keycloak estiver fora do ar, o backend não consegue baixar as chaves públicas e responde 500 (nega; nada é
+  liberado). Uma resposta 503 dedicada fica como melhoria.
+- Visibilidade de chamados de atendente: a listagem filtra em memória (volume local pequeno); paginar no banco.
+- Auditoria imutável na aplicação (sem `delete` nem atualização); o bloqueio no banco por *trigger* depende de
+  migrações versionadas (Flyway), fora do escopo.
+- Revisão: se a gravação no backend falhar depois de o Python retomar o grafo, o Python fica `RESOLVED` e o
+  backend `AWAITING_REVIEW` (nova tentativa recebe 409). Correção: padrão Outbox.
 - No modo `FAKE_LLM` os embeddings são aleatórios (hash): a parte "por significado" da busca é ruído e a qualidade
   da busca híbrida nesse modo vem quase só dos termos. Ver `results.md`.
 - Na busca por termos, palavras acentuadas sem conteúdo ("não") não são descartadas como stopwords, porque o

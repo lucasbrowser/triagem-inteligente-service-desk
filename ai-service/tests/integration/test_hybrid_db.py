@@ -4,6 +4,10 @@ from sqlalchemy import text
 from app.config import settings
 from app.rag import retriever
 from app.rag.ingest import ingest_document
+from app.rag.visibility import parse_visibility
+
+PUBLIC = parse_visibility("PUBLICO")
+PUB = ["public"]
 from app.rag.schema import ensure_lexical_schema
 from app.rag.store import embeddings, sql_engine, vector_store
 
@@ -22,7 +26,7 @@ DOCS = [
 def kb(isolated_collection):
     ensure_lexical_schema()
     for doc_id, title, category, content in DOCS:
-        ingest_document(doc_id, title, category, content)
+        ingest_document(doc_id, title, category, content, PUBLIC)
     return isolated_collection
 
 
@@ -60,19 +64,19 @@ def _cosine_similarity(doc_id: str, query: str) -> float:
 )
 def test_modo_vector_identico_ao_anterior(kb, monkeypatch, query, category):  # CA-12
     monkeypatch.setattr(settings, "search_mode", "vector")
-    assert retriever.search(query, category=category) == _old_search(query, category=category)
+    assert retriever.search(query, access_tags=PUB, category=category) == _old_search(query, category=category)
 
 
 def test_hibrido_encontra_codigo_de_erro_em_primeiro(kb, monkeypatch):  # CA-01 ponta a ponta
     monkeypatch.setattr(settings, "search_mode", "hybrid")
-    assert retriever.search("recebo erro 809 desde ontem")[0]["doc_id"] == "vpn-809"
+    assert retriever.search("recebo erro 809 desde ontem", access_tags=PUB)[0]["doc_id"] == "vpn-809"
 
 
 def test_score_de_trecho_so_lexical_e_similaridade(kb, monkeypatch):  # CA-21
     monkeypatch.setattr(settings, "search_mode", "hybrid")
     monkeypatch.setattr(settings, "retrieval_candidates", 1)  # força trechos vindos de um só ramo
     query = "spooler da impressora"
-    out, trace = retriever.search_with_trace(query)
+    out, trace = retriever.search_with_trace(query, access_tags=PUB)
     assert trace.lexical >= 1
     for d in out:
         assert d["score"] == round(_cosine_similarity(d["doc_id"], query), 4)
@@ -81,9 +85,9 @@ def test_score_de_trecho_so_lexical_e_similaridade(kb, monkeypatch):  # CA-21
 def test_score_igual_nos_dois_modos(kb, monkeypatch):  # CA-22
     query = "VPN não autentica com erro 809"
     monkeypatch.setattr(settings, "search_mode", "vector")
-    vector = {d["doc_id"]: d["score"] for d in retriever.search(query)}
+    vector = {d["doc_id"]: d["score"] for d in retriever.search(query, access_tags=PUB)}
     monkeypatch.setattr(settings, "search_mode", "hybrid")
-    hybrid = {d["doc_id"]: d["score"] for d in retriever.search(query)}
+    hybrid = {d["doc_id"]: d["score"] for d in retriever.search(query, access_tags=PUB)}
     common = set(vector) & set(hybrid)
     assert common
     for doc_id in common:
@@ -100,7 +104,8 @@ class PreferForbidden:
 def test_filtro_vale_ponta_a_ponta_com_reordenacao(kb, monkeypatch):  # CA-11
     monkeypatch.setattr(settings, "search_mode", "hybrid")
     out, trace = retriever.search_with_trace(
-        "outlook vpn senha impressora", category="REDE_VPN", reranker=PreferForbidden(), rerank=True
+        "outlook vpn senha impressora", category="REDE_VPN", reranker=PreferForbidden(), rerank=True,
+        access_tags=PUB,
     )
     assert trace.rerank == "ok"
     assert out and {d["doc_id"] for d in out} <= {"vpn-809", "vpn-auth"}
@@ -118,5 +123,5 @@ def test_filtro_generico_ponta_a_ponta(kb, monkeypatch):  # CA-11 (campo novo, e
         )
     for mode in ("vector", "hybrid"):
         monkeypatch.setattr(settings, "search_mode", mode)
-        out = retriever.search("senha vpn outlook", filters={"customer_id": "A"}, k=10)
+        out = retriever.search("senha vpn outlook", access_tags=PUB, filters={"customer_id": "A"}, k=10)
         assert [d["doc_id"] for d in out] == ["senha"], mode

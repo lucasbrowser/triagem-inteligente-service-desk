@@ -1,3 +1,6 @@
+---
+visibility: PUBLICO
+---
 # Outlook com erro 0x800CCC0E ao enviar ou receber
 
 O erro 0x800CCC0E aparece quando o Outlook não consegue falar com o servidor de e-mail.

@@ -2,10 +2,12 @@ import logging
 import threading
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 from langgraph.types import Command
 
-from app.config import settings
+from app.auth.service_token import require_service_token
+from app.config import check_runtime_secrets, settings
 from app.graph.builder import get_graph
 from app.rag.ingest import ingest_document
 from app.rag.rerank import get_reranker, warmup
@@ -19,6 +21,7 @@ log = logging.getLogger("triagem")
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    check_runtime_secrets(settings)  # spec 002 (RNF-02): antes de abrir banco ou fila
     get_graph()  # cria tabelas de checkpoint e valida a conexão
     try:
         ensure_lexical_schema()  # busca híbrida (spec 001); idempotente
@@ -35,19 +38,35 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(title="Triagem AI Service", lifespan=lifespan)
 
+# Documentação interativa e esquema: ajuda de desenvolvimento, só no ambiente local. Fora dele, a única rota
+# aberta é /health (princípio 8; spec 002, RF-20).
+_DOC_PATHS = {"/docs", "/redoc", "/openapi.json", "/docs/oauth2-redirect"}
+
+
+@app.middleware("http")
+async def hide_docs_outside_local(request: Request, call_next):
+    if request.url.path in _DOC_PATHS and settings.app_env != "local":
+        return JSONResponse(status_code=404, content={"detail": "Not Found"})
+    return await call_next(request)
+
 
 @app.get("/health")
 def health():
     return {"status": "ok"}
 
 
-@app.post("/v1/kb/ingest")
+@app.post("/v1/kb/ingest", dependencies=[Depends(require_service_token)])
 def kb_ingest(doc: KbDocument):
-    chunks = ingest_document(doc.doc_id, doc.title, doc.category, doc.content)
+    chunks = ingest_document(doc.doc_id, doc.title, doc.category, doc.content, doc.parsed_visibility())
     return {"docId": doc.doc_id, "chunks": chunks}
 
 
-@app.post("/v1/tickets/{ticket_id}/review", response_model=ReviewResponse, response_model_by_alias=True)
+@app.post(
+    "/v1/tickets/{ticket_id}/review",
+    response_model=ReviewResponse,
+    response_model_by_alias=True,
+    dependencies=[Depends(require_service_token)],  # spec 002, RF-20
+)
 def review(ticket_id: str, req: ReviewRequest):
     """Retoma o grafo pausado em human_review com a decisão do atendente."""
     graph = get_graph()

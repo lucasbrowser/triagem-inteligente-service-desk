@@ -1,3 +1,6 @@
+---
+visibility: PUBLICO
+---
 # Usuário bloqueado no Atlas ERP
 
 O Atlas ERP tem login próprio, separado da senha de rede. Após três tentativas erradas o usuário do Atlas fica

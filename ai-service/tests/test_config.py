@@ -41,3 +41,56 @@ def test_kb_collection_sobrescreve_nome_da_colecao(monkeypatch):
 def test_search_mode_invalido(monkeypatch):
     with pytest.raises(ValidationError):
         _settings(monkeypatch, SEARCH_MODE="bm25")
+
+
+# ---------------------------------------------------------------- spec 002: perfil e segredo (RNF-02, CA-30)
+from app.config import check_runtime_secrets  # noqa: E402
+
+SECRET = "s3gr3d0-de-teste-que-nao-pode-vazar"
+
+
+def _env(monkeypatch, **env) -> Settings:
+    for key in ("APP_ENV", "SERVICE_TOKEN"):
+        monkeypatch.delenv(key, raising=False)
+    return _settings(monkeypatch, **env)
+
+
+def test_padrao_e_producao_sem_token(monkeypatch):
+    s = _env(monkeypatch)
+    assert s.app_env == "production"
+    assert s.service_token is None
+
+
+def test_token_nao_aparece_em_repr(monkeypatch):
+    s = _env(monkeypatch, SERVICE_TOKEN=SECRET)
+    assert SECRET not in repr(s) and SECRET not in str(s.model_dump())
+    assert s.service_token.get_secret_value() == SECRET
+
+
+@pytest.mark.parametrize("token", [None, "", "   ", "dev-service-token-somente-local", "dev-x"])
+def test_producao_recusa_token_ausente_ou_de_demonstracao(monkeypatch, token):
+    env = {"APP_ENV": "production"}
+    if token is not None:
+        env["SERVICE_TOKEN"] = token
+    with pytest.raises(RuntimeError) as exc:
+        check_runtime_secrets(_env(monkeypatch, **env))
+    assert "SERVICE_TOKEN" in str(exc.value)
+    if token and token.strip():
+        assert token not in str(exc.value)  # nunca ecoa o valor
+
+
+def test_producao_aceita_token_forte(monkeypatch):
+    check_runtime_secrets(_env(monkeypatch, APP_ENV="production", SERVICE_TOKEN=SECRET))
+
+
+@pytest.mark.parametrize("token", [None, "dev-service-token-somente-local"])
+def test_local_aceita_token_de_demonstracao_ou_ausente(monkeypatch, token):
+    env = {"APP_ENV": "local"}
+    if token:
+        env["SERVICE_TOKEN"] = token
+    check_runtime_secrets(_env(monkeypatch, **env))
+
+
+def test_app_env_invalido(monkeypatch):
+    with pytest.raises(ValidationError):
+        _env(monkeypatch, APP_ENV="dev")

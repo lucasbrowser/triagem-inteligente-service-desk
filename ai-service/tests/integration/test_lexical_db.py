@@ -21,7 +21,7 @@ def kb(isolated_collection):
     ensure_lexical_schema()
     docs, ids = [], []
     for doc_id, (content, category, customer) in DOCS.items():
-        meta = {"doc_id": doc_id, "title": doc_id, "category": category}
+        meta = {"doc_id": doc_id, "title": doc_id, "category": category, "access_tags": ["public"]}
         if customer:
             meta["customer_id"] = customer
         docs.append(Document(page_content=content, metadata=meta))
@@ -31,7 +31,7 @@ def kb(isolated_collection):
 
 
 def _search(query, filters=None, limit=10):
-    return lexical_search(query, embeddings().embed_query(query), filters or {}, limit)
+    return lexical_search(query, embeddings().embed_query(query), filters or {}, limit, ["public"])
 
 
 def _doc_ids(hits):
@@ -91,7 +91,7 @@ def test_limite(kb):
 def test_similaridade_igual_a_do_pgvector(kb):  # RF-14
     query = "erro 809 na VPN"
     qvec = embeddings().embed_query(query)
-    lex = {h.id: h.similarity for h in lexical_search(query, qvec, {}, 10)}
+    lex = {h.id: h.similarity for h in lexical_search(query, qvec, {}, 10, ["public"])}
     vec = {d.id: round(1 - dist, 6) for d, dist in kb.similarity_search_with_score_by_vector(qvec, k=10)}
     assert lex, "a busca lexical deveria encontrar trechos"
     for chunk_id, sim in lex.items():

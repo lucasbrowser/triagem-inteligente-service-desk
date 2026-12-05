@@ -66,3 +66,24 @@ def test_startup_aquece_reordenacao_so_quando_ativa(monkeypatch):
 
         time.sleep(0.01)
     assert warmed == [settings.rerank_model]
+
+
+def test_subida_recusada_em_producao_sem_token(monkeypatch):  # spec 002, CA-30
+    import pytest
+
+    from app.config import settings
+
+    started = []
+    monkeypatch.setattr(main, "get_graph", lambda: started.append("graph"))
+    monkeypatch.setattr(main, "start_worker", lambda: started.append("worker"))
+    monkeypatch.setattr(main, "ensure_lexical_schema", lambda: None)
+    monkeypatch.setattr(settings, "app_env", "production")
+    monkeypatch.setattr(settings, "service_token", None)
+
+    async def run():
+        async with main.lifespan(main.app):
+            pass
+
+    with pytest.raises(RuntimeError, match="SERVICE_TOKEN"):
+        asyncio.run(run())
+    assert started == []  # nada sobe antes da validação

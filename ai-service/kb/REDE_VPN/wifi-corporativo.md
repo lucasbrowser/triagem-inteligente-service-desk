@@ -1,3 +1,6 @@
+---
+visibility: PUBLICO
+---
 # Conectar ao Wi-Fi corporativo (rede CORP)
 
 A rede sem fio CORP usa autenticação 802.1X com o usuário e a senha de rede.

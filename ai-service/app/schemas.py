@@ -1,7 +1,9 @@
-from typing import Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 from pydantic.alias_generators import to_camel
+
+from app.rag.visibility import Visibility, parse_visibility
 
 Category = Literal["REDE_VPN", "ACESSO_SENHA", "EMAIL", "HARDWARE", "SOFTWARE", "OUTROS"]
 Priority = Literal["BAIXA", "MEDIA", "ALTA", "CRITICA"]
@@ -22,6 +24,10 @@ class TicketCreated(CamelModel):
     channel: str | None = None
     customer_id: str | None = None
     created_at: str | None = None
+    # Contexto de acesso do solicitante, derivado do token no backend (spec 002, C1/RF-17).
+    # Tipo livre DE PROPÓSITO: um contexto inválido não pode invalidar a mensagem (e mandá-la para a
+    # DLQ); app.auth.access.allowed_tags o reduz ao nível mais restrito.
+    access_context: Any = None
 
 
 class Source(CamelModel):
@@ -45,7 +51,8 @@ class TicketTriaged(CamelModel):
 class ReviewRequest(CamelModel):
     action: Literal["approve", "edit", "reject"]
     text: str | None = None
-    reviewer_id: str | None = None
+    # Identidade do revisor: sempre preenchida pelo backend a partir do token (spec 002, C5/RF-11).
+    reviewer_id: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
 class ReviewResponse(CamelModel):
@@ -59,6 +66,16 @@ class KbDocument(CamelModel):
     title: str
     category: Category
     content: str
+    visibility: str  # PUBLICO | INTERNO | EQUIPE (spec 002, RF-14 / C6)
+    teams: list[str] | None = None  # obrigatório só para EQUIPE
+
+    @model_validator(mode="after")
+    def _check_visibility(self):
+        parse_visibility(self.visibility, self.teams)  # ValueError -> 422
+        return self
+
+    def parsed_visibility(self) -> Visibility:
+        return parse_visibility(self.visibility, self.teams)
 
 
 # ---------- Saídas estruturadas do LLM ----------

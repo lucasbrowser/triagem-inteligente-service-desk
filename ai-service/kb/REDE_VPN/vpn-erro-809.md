@@ -1,3 +1,6 @@
+---
+visibility: PUBLICO
+---
 # VPN com erro 809 (L2TP bloqueado)
 
 O erro 809 indica que a conexão L2TP/IPsec foi bloqueada antes de chegar ao concentrador de VPN. Acontece
